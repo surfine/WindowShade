@@ -751,11 +751,8 @@ extension AppDelegate {
             for move in moves { move.window.setFrame(move.frame, display: true) }
             isProgrammaticOverlayArrangement = false
         } else {
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = Motion.Spring.settle.response
-                for move in moves { move.window.animator().setFrame(move.frame, display: true) }
-            } completionHandler: { [weak self] in
-                // 动画完成回调在主线程。
+            // 2026-11-17：窗口 frame 走真弹簧（AppKit 的 animator 只收时长，拿不到回弹）。
+            WindowFrameSpring.animate(moves.map { ($0.window, $0.frame) }) { [weak self] in
                 MainActor.assumeIsolated { self?.isProgrammaticOverlayArrangement = false }
             }
         }
