@@ -153,13 +153,13 @@ extension AppDelegate {
             ? NSSize(width: 10000, height: pulled.overlay.height)
             : NSSize(width: pulled.overlay.width, height: pulled.overlay.height)
         isProgrammaticOverlayArrangement = true
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Motion.reduced ? Motion.Spring.reducedWindow.response : Motion.Spring.settle.response
-            overlay.animator().setFrame(pulled.overlay, display: true)
-        } completionHandler: {
-            // 动画完成回调在主线程。
-            MainActor.assumeIsolated {
-                self.isProgrammaticOverlayArrangement = false
+        // 2026-11-17：窗口 frame 走真弹簧；减少动态效果时直接落位。
+        if Motion.reduced {
+            overlay.setFrame(pulled.overlay, display: true)
+            isProgrammaticOverlayArrangement = false
+        } else {
+            WindowFrameSpring.animate([(overlay, pulled.overlay)]) {
+                MainActor.assumeIsolated { self.isProgrammaticOverlayArrangement = false }
             }
         }
         overlay.level = max(overlayLevel, .floating)
