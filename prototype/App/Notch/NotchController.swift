@@ -377,13 +377,16 @@ final class NotchController {
     static func slotRect(on screen: NSScreen) -> (rect: NSRect, virtual: Bool) {
         if let notch = notchRect(on: screen) { return (notch, false) }
         // 外接屏上沿用内建屏的刘海宽高，别再用 190 × 菜单栏的估算值。
+        // 2026-11-17：外接屏的隐形槽整体放到「屏幕顶下 7 点」——系统 CenterHUD 的虚拟感测器位置。
+        // 只移画出来的形状、槽还贴着顶的话，每次转场都会把岛从顶部滑下 7 点，看起来就是抽。
+        let gap = IslandMetrics.softwareSensorGap
         if let builtIn = notchScreen(), let real = notchRect(on: builtIn) {
             return (NSRect(x: screen.frame.midX - real.width / 2,
-                           y: screen.frame.maxY - real.height,
+                           y: screen.frame.maxY - real.height - gap,
                            width: real.width, height: real.height), true)
         }
         let menuBar = max(24, screen.frame.maxY - screen.visibleFrame.maxY)
-        return (NSRect(x: screen.frame.midX - 95, y: screen.frame.maxY - menuBar, width: 190, height: menuBar), true)
+        return (NSRect(x: screen.frame.midX - 95, y: screen.frame.maxY - menuBar - gap, width: 190, height: menuBar), true)
     }
 
     private func panel(for screen: NSScreen) -> NotchPanel? {
