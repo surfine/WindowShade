@@ -154,13 +154,15 @@ struct MotionSpring: Equatable {
     var bounce: CGFloat
 
     /// 没有动量的变化：指针停上来、收回、换状态。
-    static let calm = MotionSpring(response: 0.34, dampingRatio: 1, bounce: 0)
+    /// 2026-11-17 换官方值：27.3 `CampoUIInternal` 的 `(0.5, ζ 1.0)`（系统表面最常用的一组）。
+    static let calm = MotionSpring(response: 0.5, dampingRatio: 1, bounce: 0)
     /// 尺寸变化；截图飞进刘海（终点是个口子，不回弹）。
-    static let settle = MotionSpring(response: 0.38, dampingRatio: 1, bounce: 0)
-    /// 展开一排。
-    static let expand = MotionSpring(response: 0.4, dampingRatio: 0.92, bounce: 0.08)
-    /// 有变化时提醒、教学。
-    static let bloom = MotionSpring(response: 0.42, dampingRatio: 0.84, bounce: 0.16)
+    /// 2026-11-17 换官方值：27.3 `CampoUIInternal` 的 `(0.4, ζ 0.75)`，和系统的尺寸动画同一条。
+    static let settle = MotionSpring(response: 0.4, dampingRatio: 0.75, bounce: 0.25)
+    /// 展开一排。2026-11-17 换官方值：`(0.4, ζ 0.75)`，和 `settle` 同参数、语义不同（一个是尺寸、一个是展开）。
+    static let expand = MotionSpring(response: 0.4, dampingRatio: 0.75, bounce: 0.25)
+    /// 有变化时提醒、教学。2026-11-17 换官方值：`(0.6, ζ 0.75)`，系统里走得最从容的一条。
+    static let bloom = MotionSpring(response: 0.6, dampingRatio: 0.75, bounce: 0.25)
     /// 拖着窗口到刘海时的落点小岛（`catch` 是保留字，所以叫 catchDrop）。
     static let catchDrop = MotionSpring(response: 0.4, dampingRatio: 0.8, bounce: 0.2)
     /// 甩一下标题栏后的窗口滑行位置；画中画落角沿用同一手感。
@@ -175,6 +177,9 @@ struct MotionSpring: Equatable {
     /// 换成弹簧（WWDC23 10158，mass 1）：stiffness = (2π/0.25)² ≈ 631.7，damping = 4π·1/0.25 ≈ 50.3。
     /// 设计系统 §4.6 待补这一行（`fold` | 0.25 / 1.0（0）| 否 | 收起窗口、收起的描边代理）。
     static let fold = MotionSpring(response: 0.25, dampingRatio: 1, bounce: 0)
+    /// 收进刘海那一下的「鼓」：Aaron 2026-10-31 调过——0.34/1.0 时 700 pt/s 的踢腿约 0.054 秒弹到 14 点。
+    /// 2026-11-17 通用 `calm` 换成官方 (0.5, ζ 1) 之后，这条不再借 `calm`，单独固定手感。
+    static let swell = MotionSpring(response: 0.34, dampingRatio: 1, bounce: 0)
     /// 减少动态效果时的岛。
     static let reducedNotch = MotionSpring(response: 0.25, dampingRatio: 1, bounce: 0)
     /// 减少动态效果时的窗口滑行。
@@ -433,7 +438,7 @@ enum SwellKick {
     static let heightVelocity = 300.0
 
     static var spring: FlickSpring {
-        FlickSpring(dampingRatio: MotionSpring.calm.dampingRatio, response: MotionSpring.calm.response)
+        FlickSpring(dampingRatio: MotionSpring.swell.dampingRatio, response: MotionSpring.swell.response)
     }
 
     struct Sample {

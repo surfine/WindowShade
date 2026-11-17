@@ -23,10 +23,10 @@ struct MotionTokensTests {
 
   static func main() {
     // 令牌表（和 Notch.swift / FlickMotion.swift 收拢前用的数字逐字相同）。
-    expect("calm", Motion.Spring.calm, response: 0.34, dampingRatio: 1, bounce: 0)
-    expect("settle", Motion.Spring.settle, response: 0.38, dampingRatio: 1, bounce: 0)
-    expect("expand", Motion.Spring.expand, response: 0.4, dampingRatio: 0.92, bounce: 0.08)
-    expect("bloom", Motion.Spring.bloom, response: 0.42, dampingRatio: 0.84, bounce: 0.16)
+    expect("calm", Motion.Spring.calm, response: 0.5, dampingRatio: 1, bounce: 0)
+    expect("settle", Motion.Spring.settle, response: 0.4, dampingRatio: 0.75, bounce: 0.25)
+    expect("expand", Motion.Spring.expand, response: 0.4, dampingRatio: 0.75, bounce: 0.25)
+    expect("bloom", Motion.Spring.bloom, response: 0.6, dampingRatio: 0.75, bounce: 0.25)
     expect("catchDrop", Motion.Spring.catchDrop, response: 0.4, dampingRatio: 0.8, bounce: 0.2)
     expect("glide", Motion.Spring.glide, response: 0.42, dampingRatio: 0.88, bounce: 0.12)
     expect("flyOut", Motion.Spring.flyOut, response: 0.38, dampingRatio: 0.9, bounce: 0.1)
@@ -42,8 +42,8 @@ struct MotionTokensTests {
     expect(position.dampingRatio == 0.88 && position.response == 0.42,
            "FlickSpring.position is (dampingRatio 0.88, response 0.42) exactly \(position.dampingRatio), \(position.response))")
     let size = FlickSpring.size
-    expect(size.dampingRatio == 1 && size.response == 0.38,
-           "FlickSpring.size is (dampingRatio 1, response 0.38) exactly \(size.dampingRatio), \(size.response))")
+    expect(size.dampingRatio == 0.75 && size.response == 0.4,
+           "FlickSpring.size is the official settle (dampingRatio 0.75, response 0.4) exactly \(size.dampingRatio), \(size.response))")
     let calm = FlickSpring.calm
     expect(calm.dampingRatio == 1 && calm.response == 0.3,
            "FlickSpring.calm is (dampingRatio 1, response 0.3) exactly \(calm.dampingRatio), \(calm.response))")
@@ -57,7 +57,7 @@ struct MotionTokensTests {
 
     // 收进刘海时鼓一下：calm 被踢一脚，峰值由临界阻尼解出来，不写死在关键帧上。
     let swell = SwellKick.spring
-    expect(swell.dampingRatio == 1 && swell.response == 0.34, "the swell uses calm (critical, response 0.34)")
+    expect(swell.dampingRatio == 1 && swell.response == 0.34, "the swell keeps its own 0.34 (critical) after calm went official")
     let widthPeak = swell.criticalKickPeak(velocity: SwellKick.widthVelocity)
     let heightPeak = swell.criticalKickPeak(velocity: SwellKick.heightVelocity)
     expect(abs(widthPeak.time - 0.054) < 0.002 && abs(heightPeak.time - widthPeak.time) < 1e-9,
