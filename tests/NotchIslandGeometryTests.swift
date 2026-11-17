@@ -17,15 +17,15 @@ struct NotchIslandGeometryTests {
         t.section("NG-01", "外接屏的岛锚在屏幕顶下 7 点（系统 CenterHUD 的感测器位置），不贴边")
         for slot in [virtualTall, virtualShort] {
             let frame = G.islandFrame(notch: slot, width: 126, height: pill, virtual: true, hanging: false)
-            t.expect(abs(frame.maxY - (slot.maxY - IslandMetrics.softwareSensorGap)) < 0.0001,
-                     "高 \(slot.height) 的隐形刘海：顶边 = 屏幕顶 − 7 = \(slot.maxY - IslandMetrics.softwareSensorGap)（实际 \(frame.maxY)）")
+            t.expect(abs(frame.maxY - slot.maxY) < 0.0001,
+                     "高 \(slot.height) 的隐形槽：顶边 = 槽顶 \(slot.maxY)（实际 \(frame.maxY)）")
             t.expect(abs(frame.midX - slot.midX) < 0.0001 && frame.height == pill, "横向居中、高不变")
         }
         let roomy = CGRect(x: 0, y: 0, width: 200, height: 60)
         let centred = G.islandFrame(notch: roomy, width: 126, height: pill, virtual: true, hanging: false)
-        t.expect(abs(centred.maxY - (roomy.maxY - IslandMetrics.softwareSensorGap)) < 0.0001, "槽再高也从同一条锚线往下长，不再按槽居中")
+        t.expect(abs(centred.maxY - roomy.maxY) < 0.0001, "槽再高也从槽顶往下长，不再按槽居中")
         let alert = G.islandFrame(notch: virtualShort, width: 371, height: 84, virtual: true, hanging: true)
-        t.expect(abs(alert.maxY - (virtualShort.maxY - IslandMetrics.softwareSensorGap)) < 0.0001, "悬垂形状用同一条锚线（把岛拉下来，不是从菜单栏下沿长）")
+        t.expect(abs(alert.maxY - virtualShort.maxY) < 0.0001, "悬垂形状同样从槽顶往下长（把岛拉下来，不是从菜单栏下沿长）")
 
         t.section("NG-03", "刘海屏（2026-11-05 推翻 bab193b0 的“从刘海下沿垂下”）：展开、提醒、一瞥顶边都贴屏幕顶，把刘海包在里面")
         let real = CGRect(x: 762.5, y: 1073.5, width: 185, height: 33.5)

@@ -14,8 +14,8 @@ enum NotchIslandGeometry {
     static func islandFrame(notch: CGRect, width: CGFloat, height: CGFloat, virtual: Bool, hanging: Bool) -> CGRect {
         let x = notch.midX - width / 2
         guard virtual else { return CGRect(x: x, y: notch.maxY - height, width: width, height: height) }
-        let anchor = notch.maxY - IslandMetrics.softwareSensorGap
-        return CGRect(x: x, y: anchor - height, width: width, height: height)
+        // 槽本身已经放在屏幕顶下 7 点（见 NotchController.slotRect），这里只按槽的顶边放。
+        return CGRect(x: x, y: notch.maxY - height, width: width, height: height)
     }
 }
 
