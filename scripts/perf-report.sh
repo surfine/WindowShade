@@ -37,7 +37,7 @@ APP=${APP_OVERRIDE:-.build/duo-validation/WindowShade.app}
 plist() { [ -f "$APP/Contents/Info.plist" ] && /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist" 2>/dev/null || true; }
 BUILD=$(plist CFBundleVersion); VERSION=$(plist CFBundleShortVersionString)
 COMMIT=$(git rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
-DIRTY=""; git diff --quiet HEAD -- 2>/dev/null || DIRTY="+dirty"
+DIRTY=""; git diff --quiet HEAD -- . ':!docs/perf-ledger.md' 2>/dev/null || DIRTY="+dirty"  # 卡顿账自己被写过不算改了代码
 STAMP=$(date +%Y-%m-%d); TS=$(date +%Y%m%d-%H%M%S)
 mkdir -p .build/perf
 out=$(mktemp -t perf-report); trap 'rm -f "$out"' EXIT

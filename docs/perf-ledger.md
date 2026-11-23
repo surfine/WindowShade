@@ -6,6 +6,9 @@
 - 末列每类写作 `类 ratio(ms/s)/worst(ms)`；类有 fold、unfold、browser-open、browser-close、glance-show、glance-hide。
 - 跑法：主机 `scripts/perf-report.sh --host`（先 `cd prototype && ./build.sh --stage`，本机闲置 20 秒以上）；虚拟机 `scripts/perf-report.sh --vm lume@<ip>`。
 - `scripts/release-gate.sh` 会打印候选包 build 号对应的最近一行（INFO）。
+- 从 2026-11-23（1254aa1f）起多记两类 `present-fold`、`present-unfold`：呈现侧，Metal drawable 真正上屏的间隔，同一预算。只算盖板看得见、动画在动的帧；盖板静止等藏窗／恢复确认的那段是起跑延迟，不算卡顿（探针另印 `start delay`）。主线程（不带 present-）照旧是显示链接量的。
+- Intel 真机用 `scripts/intel-floor.sh user@host`（编 x86_64 包、传过去、跑两遍 hitch 和静置能耗，各记一行）。
+- 2026-11-23 的 M5 browser-open 比 11-23 早先那两行高一倍（455–460 vs 196–226 ms/s）：同一台机器，当时桌面上开着的 App 与窗口更多（refreshPanel 每次打开 17 次）。比较时只和同一天、同一桌面状态的基线比。
 
 | 日期 | 版本 (build) 提交 | 机器 | 刷新率 | 对照预算 | 各类 ratio/worst |
 | --- | --- | --- | --- | --- | --- |
@@ -14,3 +17,5 @@
 | 2026-11-22 | 1.0.22.1 (build 20261116.01) 05e2024f3 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 (OCLP) · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-show | fold 280.6/166; unfold 237.8/117; browser-open 669.4/664; browser-close 38.4/50; glance-show 62.2/59; glance-hide 1.5/33 |
 | 2026-11-23 | 1.0.22.1 (build 20261116.01) 05e2024f3 | Mac17,4 · Apple M5 · macOS 27.2.1 | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-show | fold 75.4/96; unfold 43.9/80; browser-open 195.7/136; browser-close 43.5/33; glance-show 27.8/54; glance-hide 0.6/33 |
 | 2026-11-23 | 1.0.22.1 (build 20261116.01) 05e2024f3 | Mac17,4 · Apple M5 · macOS 27.2.1 | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-show | fold 70.0/88; unfold 41.4/58; browser-open 226.4/133; browser-close 43.7/35; glance-show 24.9/36; glance-hide 0.0/17 |
+| 2026-11-23 | 1.0.22.1 (build 20261116.01) 1254aa1f4 | Mac17,4 · Apple M5 · macOS 27.2.1 | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-show、present-unfold | fold 54.0/60; unfold 45.4/59; browser-open 460.5/241; browser-close 43.5/50; glance-show 59.2/60; glance-hide 0.0/17; present-fold 0.0/17; present-unfold 12.1/33 |
+| 2026-11-23 | 1.0.22.1 (build 20261116.01) 1254aa1f4 | Mac17,4 · Apple M5 · macOS 27.2.1 | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-show | fold 56.2/74; unfold 40.8/54; browser-open 454.7/234; browser-close 45.6/50; glance-show 56.5/55; glance-hide 2.4/33; present-fold 0.0/17; present-unfold 4.1/33 |
