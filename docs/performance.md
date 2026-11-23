@@ -605,3 +605,14 @@ Apple Silicon 上全绿（含自检）；唯一的架构阻塞点（卡顿采样
 
 **2026-11-24 补：MacBook 关掉「减少动态效果」之后。** 收起仍不走 Metal 卷帘：WindowShade 的「画面效果」（`Effects.enabled`）全新安装默认关，这台机器也是关的，收起走描边代理。所以上表 MacBook 的数字就是 Intel 用户的默认路径。关掉减少动态效果后看一眼进了预算（glance-show 0.5、glance-hide 0.5–1.0 ms/s），其余不变。
 临时把这台测试机的「画面效果」打开量呈现侧（量完改回关）：present-fold 84–124 ms/s（worst 50 ms）、present-unfold 47–58（worst 33–50），掉帧集中在动画开头；主线程 fold 149–190（worst 289–460）、unfold 50–54（开了效果后收起走整 App 隐藏，不再最小化）；收起起跑延迟中位 350–417 ms。`WINDOWSHADE_DUO_DIAGNOSTICS=1` 显示 HD 615 上每帧 GPU 时间 p95 10–17 ms、只允许一帧在途，每段动画跳过 7–36 帧，`gpuToBusyP95=0`（主线程没拖完成回调）——呈现侧的掉帧是 GPU 那一侧。现成的 `WINDOWSHADE_FOLD_TWO_IN_FLIGHT=1` 在这台机器上第一帧可见呈现等了 15 分钟（首帧 0.5 s 超时也没触发），不能用。
+
+**2026-11-24 第二轮主线程（MacBook 默认路径：减少动态效果关、画面效果关）。** 70 秒 sample 找出的三处：
+
+| 改了什么 | MacBook 前 → 后（ms/s，两遍） |
+| --- | --- |
+| 展开后 80／250／550／1100 ms 的几何校正（尺寸、位置、raise、focus）改在串行 AX 队列发出；刘海标题监看的通知注册改在后台 | unfold 600–627 → 119–170（p95 175–181 → 33–34，worst 289 → 51／283）；fold 172–194 → 131–133（worst 252–274 → 165–219） |
+| 窗口浏览页脚「打开屏幕录制设置」按钮第一次要露出时才建（NSButton(title:) 的 sizeToFit 在 macOS 26 走 SwiftUI 排版，每次建面板约 34 ms） | browser-open ratio 352–365 不变，worst 426–437 → 301–370；Panel.init 每次约 56 → 11 ms |
+
+M5 这段时间被别的任务占着（load 5），绝对数不准，改做同一时段 A/B（3fd9b1c8 对 HEAD，交替各两遍）：fold、unfold HEAD 更低，browser-open 持平，browser-close 互有高低，没看到退步。
+browser-open 剩下的主要是每次新建面板＋第一次排版（`update` 里的 layoutSubtreeIfNeeded，每次约 30 ms）——同一轮显示前怎样都要付，只有预热常驻面板（拿静置内存换）或简化视图树（画面会变）能消掉。`refreshHelperMap` 对每个 App 问 isTerminated（同步 XPC，每次约 13 ms），挪到后台会让紧接着那段用旧的对照表，没做。
+既有问题（改动前的 HEAD 一样）：`--notch` 的「标题变了刘海短暂展开」在 M5 上失败（MacBook 上过）；`run-notch-minimal-tests`／`run-notch-token-tests` 的弹簧令牌断言失败。
