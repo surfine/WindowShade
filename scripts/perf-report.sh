@@ -11,10 +11,11 @@
 #   scripts/perf-report.sh --vm lume@<ip> [--rounds N]        虚拟机：走 tests/vm/run-core-probes.sh（先在本机跑过一次 tests/run-glance-probe.sh）
 #   scripts/perf-report.sh --parse <日志文件> [--machine 文字]  只解析已有输出（包含 HITCH 行），不跑探针；用于补记和自测
 #   --no-ledger   只写 .build/perf/*.json，不改 docs/perf-ledger.md
+#   --app <包>    读这个包的版本号与 build 号（默认 .build/duo-validation/WindowShade.app；intel-floor.sh 传 Intel 包）
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODE=""; VMHOST=""; ROUNDS=20; FORCE=0; LOGFILE=""; MACHINE_OVERRIDE=""; LEDGER=1
+MODE=""; VMHOST=""; ROUNDS=20; FORCE=0; LOGFILE=""; MACHINE_OVERRIDE=""; LEDGER=1; APP_OVERRIDE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) MODE=host; shift ;;
@@ -24,13 +25,14 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift ;;
     --machine) MACHINE_OVERRIDE="${2:?}"; shift 2 ;;
     --no-ledger) LEDGER=0; shift ;;
+    --app) APP_OVERRIDE="${2:?--app needs a path}"; shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
 [ -n "$MODE" ] || { echo "usage: perf-report.sh --host | --vm lume@<ip> | --parse <log>  [--rounds N] [--force] [--no-ledger]" >&2; exit 2; }
 [[ "$ROUNDS" =~ ^[0-9]+$ ]] || { echo "--rounds 要是整数" >&2; exit 2; }
 
-APP=.build/duo-validation/WindowShade.app
+APP=${APP_OVERRIDE:-.build/duo-validation/WindowShade.app}
 plist() { [ -f "$APP/Contents/Info.plist" ] && /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist" 2>/dev/null || true; }
 BUILD=$(plist CFBundleVersion); VERSION=$(plist CFBundleShortVersionString)
 COMMIT=$(git rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
