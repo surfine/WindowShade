@@ -504,6 +504,7 @@ import MetalKit
       let time = presented.presentedTime
       DispatchQueue.main.async { [weak self] in
         guard let self, epoch.accepts(token), !cleared, time > 0 else { return }
+        PresentTimeline.record(time)
         presentedCount += 1
         if let previous = lastPresentedTime, time > previous {
           append(time - previous, to: &intervals)

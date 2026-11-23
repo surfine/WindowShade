@@ -7,6 +7,8 @@ extension AppDelegate {
     func unshadeReturningElement(_ id: CGWindowID, playSound: Bool = true,
                                          pinAfterRestore: Bool = true,
                                          onVerified: ((Bool) -> Void)? = nil) -> AXUIElement? {
+        let signpost = SystemLog.foldSignposter.beginInterval("unfold-restore", id: SystemLog.foldSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.foldSignposter.endInterval("unfold-restore", signpost) }
         duoController.windowEffects.cancelForSynchronousRestore(id)
         guard shaded[id] != nil else { return nil }
         // 同 ShadeController.shade：展开开始就在后台把音频设备叫醒，音效不迟半秒。
@@ -112,6 +114,8 @@ extension AppDelegate {
     }
     @discardableResult
     func unshade(_ id: CGWindowID) -> Bool {
+        let signpost = SystemLog.foldSignposter.beginInterval("unfold", id: SystemLog.foldSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.foldSignposter.endInterval("unfold", signpost) }
         MainThreadActivity.push("restore: 展开窗口")
         defer { MainThreadActivity.pop() }
         let memoScope = beginAppWindowsMemo()

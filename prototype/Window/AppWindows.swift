@@ -40,7 +40,12 @@ nonisolated(unsafe) var foldPhaseTotals: [String: Double] = [:]
 @discardableResult
 func foldPhase<T>(_ name: String, _ body: () throws -> T) rethrows -> T {
     let started = CFAbsoluteTimeGetCurrent()
-    defer { foldPhaseTotals[name, default: 0] += CFAbsoluteTimeGetCurrent() - started }
+    // 每个安装步骤也是一段 signpost 区间（Instruments 的 os_signpost 轨道上按步骤名看得到）。
+    let signpost = SystemLog.foldSignposter.beginInterval("phase", id: SystemLog.foldSignposter.makeSignpostID(), "\(name, privacy: .public)")
+    defer {
+        SystemLog.foldSignposter.endInterval("phase", signpost)
+        foldPhaseTotals[name, default: 0] += CFAbsoluteTimeGetCurrent() - started
+    }
     return try body()
 }
 

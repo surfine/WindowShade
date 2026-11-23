@@ -1479,8 +1479,9 @@ final class GlanceProbe {
   }
 
   func onscreen(_ id: CGWindowID) -> Bool {
-    guard cgWindowInfo(id)?[kCGWindowIsOnscreen as String] as? Bool == true,
-      let b = bounds(id) else { return false }
+    // 一次 CGWindowList 查询同时拿在屏与框（原来查两次）：等待循环每 8 ms 调一次，查询本身会占主线程。
+    guard let info = cgWindowInfo(id), info[kCGWindowIsOnscreen as String] as? Bool == true,
+      let b = cgWindowBounds(info) else { return false }
     return b.minX > -2000 && b.minY > -2000
   }
 
