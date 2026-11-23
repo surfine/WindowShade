@@ -960,17 +960,23 @@ extension AppDelegate {
         // App 并不一致，比对会系统性失配，于是每次几何校正都先付一次失败比对再付
         // 一次整 App 枚举。而这里本来就不需要精确校验：元素死了写入会失败，
         // applyRestoredGeometry 会重新解析后重写。
-        if axPosition(state.element) != nil { return state.element }
+        Self.resolveWindowElement(state.element, pid: state.pid, sourceWindowID: state.sourceWindowID)
+    }
 
-        let windows = appWindows(pid: state.pid)
-        guard !windows.isEmpty else { return state.element }
+    /// resolvedWindowElement 的本体：只用 AX，可在任意线程调用（展开验证在后台读时用同一份）。
+    nonisolated static func resolveWindowElement(_ element: AXUIElement, pid: pid_t,
+                                                 sourceWindowID: CGWindowID) -> AXUIElement {
+        if axPosition(element) != nil { return element }
 
-        if let match = windows.first(where: { windowID(of: $0) == state.sourceWindowID }) {
+        let windows = appWindows(pid: pid)
+        guard !windows.isEmpty else { return element }
+
+        if let match = windows.first(where: { windowID(of: $0) == sourceWindowID }) {
             return match
         }
         // A surviving sibling (even the sole remaining window) is not the source.
         // Keep the original element on failure; AX then fails safely instead of moving another window.
-        return state.element
+        return element
     }
 
     // verify=false 时跳过回读。回读的两次 AX 往返只用来拼日志里的 actual=（不参与
