@@ -2752,8 +2752,14 @@ final class WindowBrowserController: NSObject {
         releasePrewarmedDockPanel()
         if let closingPanel {
             closingPanel.dismiss(animated: running) { [weak closingPanel] in
-                closingPanel?.orderOut(nil)
-                closingPanel?.close()
+                guard let closingPanel else { return }
+                closingPanel.orderOut(nil)
+                // 性能计划 1E：淡出结束时面板已经透明、刚 orderOut；拆整棵卡片树（close）挪到下一轮 runloop，
+                // 不和 orderOut 挤在同一帧里（M5 上这一帧原来约 11 ms）。看得见的结果不变；
+                // 这一轮强持有面板，保证 close 照样做到（和原来在同一个回调里 close 一样）。
+                DispatchQueue.main.async {
+                    closingPanel.close()
+                }
             }
         }
         session = nil
