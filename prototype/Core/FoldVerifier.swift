@@ -4,11 +4,15 @@ import Foundation
 final class FoldVerifier {
     enum Observation: Equatable, Sendable { case hidden, visible, unknown }
     typealias Schedule = (TimeInterval, @escaping () -> Void) -> Void
+    /// 一次读数：读完调用一次回调（可以当场调，也可以读完别处的 AX 再回到调度所在的线程调）。
+    /// 性能计划 1B：读目标 App 的 AX 属性要等它回话，正在最小化／隐藏的 App 常常让这一读等上几十毫秒；
+    /// 生产路径在后台读、回主线程交结果，主线程不陪等。读数什么时候出来，判定就什么时候做，顺序不变。
+    typealias AsyncObservation = (@escaping (Observation) -> Void) -> Void
     private let schedule: Schedule
     private let isCurrent: () -> Bool
-    private let observation: () -> Observation
+    private let observation: AsyncObservation
     private let salvage: () -> Bool
-    private let salvagedObservation: () -> Observation
+    private let salvagedObservation: AsyncObservation
     private let quickObservation: (() -> Observation)?
     private let result: (Observation) -> Void
     private let lateObservationWindow: TimeInterval
@@ -78,9 +82,24 @@ final class FoldVerifier {
         }
     }
 
+    /// 同步读数：当场读、当场回调。行为与改成回调之前逐字相同。
+    convenience init(schedule: @escaping Schedule, isCurrent: @escaping () -> Bool,
+                     observation: @escaping () -> Observation, salvage: @escaping () -> Bool,
+                     salvagedObservation: @escaping () -> Observation,
+                     quickObservation: (() -> Observation)? = nil,
+                     lateObservationWindow: TimeInterval = 0,
+                     onExpired: (() -> Void)? = nil,
+                     result: @escaping (Observation) -> Void) {
+        self.init(schedule: schedule, isCurrent: isCurrent,
+                  asyncObservation: { done in done(observation()) }, salvage: salvage,
+                  asyncSalvagedObservation: { done in done(salvagedObservation()) },
+                  quickObservation: quickObservation, lateObservationWindow: lateObservationWindow,
+                  onExpired: onExpired, result: result)
+    }
+
     init(schedule: @escaping Schedule, isCurrent: @escaping () -> Bool,
-         observation: @escaping () -> Observation, salvage: @escaping () -> Bool,
-         salvagedObservation: @escaping () -> Observation,
+         asyncObservation observation: @escaping AsyncObservation, salvage: @escaping () -> Bool,
+         asyncSalvagedObservation salvagedObservation: @escaping AsyncObservation,
          quickObservation: (() -> Observation)? = nil,
          lateObservationWindow: TimeInterval = 0,
          onExpired: (() -> Void)? = nil,
@@ -128,7 +147,10 @@ final class FoldVerifier {
 
     private func check(attempt: Int) {
         guard live() else { return }
-        let seen = observation()
+        observation { seen in self.checked(attempt: attempt, seen: seen) }
+    }
+
+    private func checked(attempt: Int, seen: Observation) {
         guard live() else { return }
         if seen == .hidden { finish(.hidden) }
         else if attempt == 1 {
@@ -142,10 +164,11 @@ final class FoldVerifier {
             guard attempted else { finish(.visible); return }
             schedule(0.35) {
                 guard self.live() else { return }
-                let seen = self.salvagedObservation()
-                guard self.live() else { return }
-                if seen == .hidden || self.lateObservationWindow <= 0 { self.finish(seen); return }
-                self.observeLate(remaining: self.lateObservationWindow)
+                self.salvagedObservation { seen in
+                    guard self.live() else { return }
+                    if seen == .hidden || self.lateObservationWindow <= 0 { self.finish(seen); return }
+                    self.observeLate(remaining: self.lateObservationWindow)
+                }
             }
         }
     }
@@ -155,11 +178,12 @@ final class FoldVerifier {
         let step = min(Self.lateObservationInterval, remaining)
         schedule(step) {
             guard self.live() else { return }
-            let seen = self.salvagedObservation()
-            guard self.live() else { return }
-            let left = remaining - step
-            if seen == .hidden || left <= 0.001 { self.finish(seen); return }
-            self.observeLate(remaining: left)
+            self.salvagedObservation { seen in
+                guard self.live() else { return }
+                let left = remaining - step
+                if seen == .hidden || left <= 0.001 { self.finish(seen); return }
+                self.observeLate(remaining: left)
+            }
         }
     }
 
