@@ -581,3 +581,24 @@ Apple Silicon 上全绿（含自检）；唯一的架构阻塞点（卡顿采样
 **探针：** 改动后构建上 `--pins`、`--pin-follow`、`--slide-over`、`--slide-over-spaces --other-space`、`--strip`、`--browser-identity`、`--browser-more`、`--elsewhere --other-space` 通过；`--slide-over-border` 4 项里 3 项通过，1 项点击落在“通知中心”窗口上（当时屏幕上有通知）。`--split`、`--pip`、`--slide-over-desktops` 与默认看一眼流程在改动前构建上逐行同样失败，登记在 `docs/known-failures.md`。
 
 **后续：** 侧拉停靠时空闲约 265–525 次/秒、置顶约 525–780 次/秒的上下文切换不是轮询造成的，值得单独查。
+
+## 九、2026-11-23／24：Intel 最低标第一阶段（perf/intel-floor）
+
+目标：2017 MacBook（MacBook10,1，Core m3-7Y32，HD 615，macOS 26.7.3 OCLP）上六类交互全部进 Apple 卡顿预算（ratio < 5 ms/s 且 worst < 100 ms）。只做帕累托改进。数字一律来自 `--hitch`（20 轮×每类，两遍）；MacBook 用 `scripts/intel-floor.sh`，M5（Mac17,4）用 `scripts/perf-report.sh --host`。逐行原始数字在 `docs/perf-ledger.md`。
+
+**量法先补齐（第 0 阶段）。** hitch 探针的展开等待先看进程内状态再问 CGWindowList；新增呈现侧 `HITCH-present`（Metal drawable 的 presentedTime，只算盖板看得见、进度在变的帧；盖板静止等藏窗那段另报 start delay，M5 收起中位 233 ms）；glance／unfold／fold 安装各步与 refreshPanel 都有 signpost。MacBook 开着「减少动态效果」，收起不播 Metal 卷帘、没有 present 两类，单窗口 fixture 第 1 轮后走最小化——这一节的 MacBook 数字都是这条路径。
+
+**热点怎么找到的。** M5 用 `xctrace` Time Profiler（`recordWaitingThreads: true` 才看得到等待）＋ signpost；MacBook 没有 Xcode，用系统自带的 `sample <pid> 22 1` 在跑 6 轮 hitch 时抓主线程。慢机上的大头几乎都是「主线程对一个正忙着最小化／恢复的目标 App 发同步 AX IPC」：注册通知、读 windowID、raise。挪走一个，等待会转到下一个同步 AX 调用（1C 第一项单独量时就是这样），要整条链一起挪。
+
+| 批 | 改了什么 | MacBook 前 → 后（ms/s，两遍） | M5 前 → 后（ms/s） |
+| --- | --- | --- | --- |
+| 1A | 窗口浏览打开：每个 App 的探查结果合并成一次 refreshPanel（每次打开 17→3 次）；右键菜单右键时才建 | browser-open 412–414 → 350–356（worst 413–447 → 413–429，第 1 轮冷启动） | browser-open 455–460 → 178–193（worst 234–241 → 100–105）；同一桌面状态 A/B 319–320 → 187–191 |
+| 1B-1 | 「被别人揭开」通知的 AXObserverAddNotification 改在后台串行队列发出 | fold 506–519 → 350–356（p95 227–264 → 74–77） | 不变（这一步在 M5 上本来不到 1 ms） |
+| 1B-2 | 收起验证的 AX 读数在后台读、回主线程判（FoldVerifier 读数改回调） | fold 350–356 → 177–188（p95 33–38） | 同状态 A/B 无退步（波动 ±15） |
+| 1C | 展开带到前台的 raise／focus 走串行 AX 队列；展开验证的 50 ms 轮询在后台读 | unfold ratio 594–604 → 566–601 不变，但每次展开的卡顿总时间 263 → 150–175 ms、p95 278–283 → 176–190，展开早约 150 ms 完成（量测窗变短，ratio 看不出） | unfold 35–45 → 20.6–24.0 |
+| 1D | 看一眼出现时的背景合成（FastCapture.composite）在后台截、截完回主线程接着打开 | glance-show 不变（MacBook 走最小化，不经过这一步；4–10） | glance-show 40–59 → 2.7–4.0（进预算） |
+| 1E | 窗口浏览关闭：淡出结束后 orderOut，close 拆到下一轮 | browser-close 13–20 → 9.5–11.0 | browser-close 37–59 → 0.0–11.0 |
+
+**没做的项和原因。** 键盘面板预热：要常驻一个面板，静置内存会涨，不是帕累托，交 Aaron 决定。收起／展开的写盘移出主线程：实测每次交互 5–11 ms，属于崩溃恢复顺序的语义改动，暂缓。重复排版、SystemAppearanceCapabilities 只读一次：剖析里每次打开 ≤ 4 ms，不值得碰 AppKit 的校验兜底。即时预览改用缓存：那是 async 调用、不占主线程，且失败语义会变。展开开头的 `windowID(of:)`（MacBook 约 170 ms）：换成已知窗号会改 token 守卫语义，挪到后台会让 activate 晚约 170 ms，两样都不是帕累托。`target()` 只算一次：CPU 上可忽略。
+
+**顺手发现、没改的。** 外部揭开（unhide／取消最小化）收起的窗口时，「被揭开」AX 通知在 M5、MacBook 上都一次也没送到，是对账巡检兜底展开的——改之前的同步注册也一样（`--reveal-observer` 探针会印出走的是哪条路）。刘海的标题监看 `NotchController.syncWatchers → WindowTitleWatcher.watch` 同样卡在 AXObserverAddNotification（MacBook 22 秒里 187 ms）。`tests/run-duo-tests.sh` 第 61 行的弹簧断言在 main 上就失败（在门禁排除表里），挡住了后面 FoldVerifier 的老用例，新用例放在 `tests/run-fold-verifier-tests.sh`。`browser-more` 的「卡片退场动画」随桌面上开着的 App 时过时不过，main 也一样。
