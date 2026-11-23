@@ -108,6 +108,7 @@ extension AppDelegate {
     /// AX observers are installed on CFRunLoopGetMain. The C callback verifies that
     /// assumption; only Sendable route/stamp/string values cross the queued boundary.
     func receiveFoldAXNotification(routeID: UInt, notification: String) {
+        foldAXNotificationsReceived[notification, default: 0] += 1
         guard let route = foldObserverRoutes[routeID], let state = shaded[route.window],
               state.foldTransactionID == route.transaction, state.pid == route.pid else { return }
         let stamp = foldCallbackStamp(id: route.window, state: state)

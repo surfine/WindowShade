@@ -1148,20 +1148,34 @@ extension AppDelegate {
         let serial = foldObserverSerial
         let route = WS2FoldObserverRoute(window: id, pid: pid, transaction: transaction)
         foldObserverRoutes[serial] = route
-        let app = AXUIElementCreateApplication(pid)
-        let refcon = UnsafeMutableRawPointer(bitPattern: serial)
-        let results = [
-            AXObserverAddNotification(obs, app, kAXApplicationShownNotification as CFString, refcon),
-            AXObserverAddNotification(obs, win, kAXWindowDeminiaturizedNotification as CFString, refcon),
-            AXObserverAddNotification(obs, win, kAXUIElementDestroyedNotification as CFString, refcon)
-        ]
-        guard results.contains(.success), shaded[id]?.foldTransactionID == transaction else {
-            foldObserverRoutes.removeValue(forKey: serial)
-            return nil
-        }
+        let registration = RevealObserverRegistration(
+            observer: obs, app: AXUIElementCreateApplication(pid), window: win, serial: serial)
+        // 回调照旧走主线程的 runloop source；先挂上，注册一生效就能收到。
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
+        // 性能计划 1B：AXObserverAddNotification 是发给目标 App 的同步 IPC，目标正忙着最小化／隐藏时
+        // 要等它回话（2017 MacBook 上每次收起约 96 ms，全压在主线程）。注册何时生效取决于目标 App
+        // 何时处理这条消息，放到后台串行队列发出，生效时刻不变，主线程不再陪等。
+        // 三个都失败（原来返回 nil 的那种）就在主线程撤掉路由和 source，和原来一样不留观察者。
+        Self.revealObserverQueue.async { [weak self] in
+            let succeeded = registration.register()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                guard !succeeded else {
+                    self.revealObserverRegistrations += 1
+                    return
+                }
+                self.foldObserverRoutes.removeValue(forKey: registration.serial)
+                CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(registration.observer), .defaultMode)
+                if let current = self.shaded[id]?.observer, CFEqual(current, registration.observer) {
+                    self.shaded[id]?.observer = nil
+                }
+            }
+        }
         return obs
     }
+
+    /// 收起时注册「被别人揭开」通知的后台串行队列：顺序和原来在主线程上逐个注册一致。
+    static let revealObserverQueue = DispatchQueue(label: "WindowShade.fold-reveal-observer", qos: .userInitiated)
 
     func removeObserver(_ state: ShadeState) {
         // Withdraw routes before removing a source. Old queued notifications remain harmless.
@@ -1196,6 +1210,7 @@ extension AppDelegate {
                     revealFocusShelfMemberFromOutside(id: id, state: state, reason: "deminiaturized")
                     return
                 }
+                revealNotificationUnfolds += 1
                 unshade(id)
             }
         } else if notification == (kAXApplicationShownNotification as String) {
@@ -1214,6 +1229,7 @@ extension AppDelegate {
                     revealFocusShelfMemberFromOutside(id: id, state: state, reason: "app-shown")
                     return
                 }
+                revealNotificationUnfolds += 1
                 unshade(id)
             }
         } else {
@@ -1380,5 +1396,26 @@ extension AppDelegate {
         }
         spaceRefreshWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
+    }
+}
+
+/// 收起时要在后台队列上发出的三个 AX 通知注册。观察者与元素都是指向系统／别的进程对象的不可变引用，
+/// AXObserverAddNotification 可以在任意线程发起（回调仍由主线程 runloop 上的 source 投递）；
+/// 这里只把引用带过去，注册完不再碰。
+private struct RevealObserverRegistration: @unchecked Sendable {
+    let observer: AXObserver
+    let app: AXUIElement
+    let window: AXUIElement
+    let serial: UInt
+
+    /// 三个里至少一个成功就算注册上了（和原来的判断相同）。
+    func register() -> Bool {
+        let refcon = UnsafeMutableRawPointer(bitPattern: serial)
+        let results = [
+            AXObserverAddNotification(observer, app, kAXApplicationShownNotification as CFString, refcon),
+            AXObserverAddNotification(observer, window, kAXWindowDeminiaturizedNotification as CFString, refcon),
+            AXObserverAddNotification(observer, window, kAXUIElementDestroyedNotification as CFString, refcon)
+        ]
+        return results.contains(.success)
     }
 }
