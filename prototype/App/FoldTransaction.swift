@@ -343,11 +343,19 @@ extension AppDelegate {
             } else {
                 runningApp(pid: pid)?.unhide()
             }
-            raiseAXWindow(win)
-            focusAXWindow(win, pid: pid)
-            // unhide / activate 会把同一 App 里仍收着的窗一起摆回屏幕。记录不动，只把藏法再套一次。
-            reapplySiblingHides(pid: pid)
-            wlog("front: \(reason) \(label)")
+            // 性能计划 1C：raise／focus 是发给目标 App 的同步 AX 调用，它正从最小化／隐藏里出来时要等它回话
+            // （2017 MacBook 上每次展开约 144 ms 卡在 raise）。放到串行的 AX 队列发出，发出的时刻与顺序不变；
+            // 做完再回主线程把兄弟窗的藏法再套一次、记日志，和原来「raise → focus → 再藏」的先后相同。
+            Self.restoreFrontQueue.async { [weak self] in
+                raiseAXWindow(win)
+                focusAXWindow(win, pid: pid)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    // unhide / activate 会把同一 App 里仍收着的窗一起摆回屏幕。记录不动，只把藏法再套一次。
+                    self.reapplySiblingHides(pid: pid)
+                    wlog("front: \(reason) \(label)")
+                }
+            }
         }
 
         attempt("immediate")
@@ -361,6 +369,9 @@ extension AppDelegate {
             if let id,self?.restoreFocusTokens[id] == token { self?.restoreFocusTokens.removeValue(forKey:id) }
         }
     }
+
+    /// 展开后把窗口带到前台的 raise／focus 走这条串行队列：几次重试（立即、80 ms、250 ms）按原顺序发出。
+    static let restoreFrontQueue = DispatchQueue(label: "WindowShade.restore-front-ax", qos: .userInitiated)
 
     /// 展开一扇窗之后，同一个 App 里其余仍在 `shaded` 的窗再藏一次。不改它们的记录。
     func reapplySiblingHides(pid: pid_t) {
