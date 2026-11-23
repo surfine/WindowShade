@@ -65,6 +65,55 @@ struct FoldVerifierTests {
     }()
   }
 
+  /// RestoreVerifier 的读数改成回调之后（性能计划 1C）：延后读数与同步读数结果相同；
+  /// 读数在途时被取消，不确认、不回调；连读两次「关了」才算关；1.5 s 还没看见就判失败。
+  static func restoreVerifierTests() {
+    final class Run {
+      let clock = Clock()
+      var current = true
+      var readings: [RestoreObservation]
+      var acks = 0
+      var completions: [Bool] = []
+      let lag: Double?
+      init(_ readings: [RestoreObservation], lag: Double?) { self.readings = readings; self.lag = lag }
+      func next() -> RestoreObservation { readings.count > 1 ? readings.removeFirst() : readings[0] }
+      lazy var verifier: RestoreVerifier = {
+        let now: () -> TimeInterval = { [unowned self] in clock.time }
+        if lag == nil {
+          return RestoreVerifier(now: now, schedule: clock.schedule, isCurrent: { [unowned self] in current },
+                                 observe: { [unowned self] in next() },
+                                 acknowledge: { [unowned self] in acks += 1 }, completion: { [unowned self] in completions.append($0) })
+        }
+        return RestoreVerifier(now: now, schedule: clock.schedule, isCurrent: { [unowned self] in current },
+                               asyncObserve: { [unowned self] done in
+                                 let value = next()
+                                 clock.schedule(lag!) { done(value) }
+                               },
+                               acknowledge: { [unowned self] in acks += 1 }, completion: { [unowned self] in completions.append($0) })
+      }()
+    }
+    let scripts: [[RestoreObservation]] = [[.visible], [.pending, .pending, .visible], [.closed, .closed], [.closed, .pending, .closed, .closed], [.pending]]
+    for script in scripts {
+      let sync = Run(script, lag: nil); sync.verifier.start(); sync.clock.advance(5)
+      let async = Run(script, lag: 0.03); async.verifier.start(); async.clock.advance(5)
+      expect(sync.completions == async.completions && sync.acks == async.acks && async.completions.count == 1,
+             "restore \(script): async \(async.completions)/acks \(async.acks) == sync \(sync.completions)/acks \(sync.acks)")
+    }
+    do {
+      let run = Run([.visible], lag: 0.03)
+      run.verifier.start()
+      run.clock.advance(0.01)  // 读数在途
+      run.current = false
+      run.clock.advance(1)
+      expect(run.completions.isEmpty && run.acks == 0, "a restore cancelled while a read is in flight neither acknowledges nor completes")
+    }
+    do {
+      let run = Run([.pending], lag: 0.03)
+      run.verifier.start(); run.clock.advance(3)
+      expect(run.completions == [false] && run.acks == 0, "never visible within 1.5 s: completes false, keeps the record")
+    }
+  }
+
   static func main() {
     // 1. 每种读数组合：延后 40 ms 回来，结果与同步完全相同，只是晚 40 ms／每次读。
     let cases: [(V.Observation, V.Observation)] = [(.hidden, .hidden), (.visible, .hidden), (.visible, .visible), (.unknown, .hidden), (.visible, .unknown)]
@@ -109,6 +158,7 @@ struct FoldVerifierTests {
       expect(s.results == [.unknown] && s.salvages == 0, "unknown readings never license a salvage")
     }
 
+    restoreVerifierTests()
     print(failures == 0 ? "PASS fold-verifier tests" : "FAIL fold-verifier tests: \(failures)")
     exit(failures == 0 ? 0 : 1)
   }
