@@ -237,6 +237,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var foldWaiters: [CGWindowID: [UUID: (Bool) -> Void]] = [:]
     var foldWaiterTransactions: [UUID: UUID] = [:]
     var foldObserverSerial: UInt = 0
+    /// 「被别人揭开」通知（取消最小化／App 重新显示）直接触发展开的次数。只计数，--reveal-observer 探针读它，
+    /// 用来分清是通知这条路展开的，还是对账巡检兜底展开的。
+    var revealNotificationUnfolds = 0
+    /// 收起时注册的 AX 通知实际送到了几次（按通知名）。只计数，--reveal-observer 探针读它。
+    var foldAXNotificationsReceived: [String: Int] = [:]
+    /// 「被别人揭开」通知注册成功的次数（三个里至少一个成功）。只计数，--reveal-observer 探针读它。
+    var revealObserverRegistrations = 0
     var foldObserverRoutes: [UInt: WS2FoldObserverRoute] = [:]
     var foldPresentationID = UUID()
     var foldEvidence = WS2FoldEvidence()

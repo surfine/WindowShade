@@ -71,7 +71,7 @@ final class GlanceProbe {
     // 折叠计时只打一扇：两扇时整 App 隐藏路径和另一扇抢焦点，会在第二三轮踩到 SIGTRAP。
     let foldTiming = ["--fold-timing", "--orphan", "--soak", "--menubar-owner", "--focus-steal", "--switch-cpu", "--idle-first-op", "--second-display", "--capsule-color", "--close-quit", "--hitch",
                       "--dock-autohide-frames", "--reduce-transparency", "--overlay-input", "--display-hotplug", "--fold-desktops", "--second-display-desktops",
-                      "--permission-card"]
+                      "--permission-card", "--reveal-observer"]
       .contains { CommandLine.arguments.contains($0) }
     var fixtureArguments: [String] = []
     // --hold：多数场景只要一扇窗；pins 要两扇（默认的参考窗加另一扇）。
@@ -167,6 +167,11 @@ final class GlanceProbe {
     // --fold-unminimizable：另一扇不能最小化——核对收起前就被拒绝、窗口原位不动（见 restoreGuard 里的说明）。
     if CommandLine.arguments.contains("--restore-guard") || CommandLine.arguments.contains("--fold-unminimizable") {
       try await restoreGuard(element: element, pid: process.processIdentifier)
+      finish(nil)
+      return
+    }
+    if CommandLine.arguments.contains("--reveal-observer") {
+      try await revealObserver(element: element, pid: process.processIdentifier)
       finish(nil)
       return
     }
