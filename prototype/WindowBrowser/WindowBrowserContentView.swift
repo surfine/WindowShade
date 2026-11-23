@@ -80,7 +80,9 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
     /// 列表为空时列表区中央的一行说明（搜索无结果 / 没有窗口）。
     private let emptyStateField = NSTextField(labelWithString: "")
     /// 缺少屏幕录制权限时页脚右侧的入口：走现有的系统设置深链，不在悬停时弹授权框。
-    private let permissionButton = NSButton(title: WSL10n.text("browser.permission.openSettings", zh: "打开“屏幕录制”设置…"), target: nil, action: nil)
+    /// 性能计划第二轮：NSButton(title:) 建好就 sizeToFit，macOS 26 上要走一遍 SwiftUI 的按钮排版
+    /// （2017 MacBook 上每次建面板约 34 ms），而它只在缺屏幕录制权限时才露出来。建法不变，只是第一次要露出时才建。
+    private var permissionButtonStorage: NSButton?
     /// 页脚“打开设置”入口的回调（控制器接到现有权限页面）。
     var onOpenScreenRecordingSettings: (() -> Void)?
     // 只在主线程写；deinit 里移除时已没有别的引用。
@@ -221,17 +223,9 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
         emptyStateField.lineBreakMode = .byTruncatingTail
         emptyStateField.isHidden = true
 
-        permissionButton.isBordered = false
-        permissionButton.font = WindowBrowserTypography.detail
-        permissionButton.contentTintColor = .linkColor
-        permissionButton.target = self
-        permissionButton.action = #selector(openScreenRecordingSettings)
-        permissionButton.setAccessibilityLabel(WSL10n.text("browser.permission.settingsLabel", zh: "打开屏幕录制设置"))
-        permissionButton.isHidden = true
-
         for view in [iconView, appNameField, detailStatusField, searchField, styleControl,
                      scrollView, detailPane, footerStatusField, emptyStateField,
-                     permissionButton, captionField] {
+                     captionField] {
             materialHost.contentHost.addSubview(view)
         }
         setAccessibilityElement(true)
@@ -281,7 +275,11 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
         }
         if params.headerVisible { appNameField.isHidden = false }
         footerStatusField.stringValue = status
-        permissionButton.isHidden = screenRecordingAvailable || status.isEmpty
+        if screenRecordingAvailable || status.isEmpty {
+            permissionButtonStorage?.isHidden = true
+        } else {
+            (permissionButtonStorage ?? makePermissionButton()).isHidden = false
+        }
         if records.isEmpty {
             emptyStateField.stringValue = mode == .keyboard && !searchField.stringValue.isEmpty
                 ? WSL10n.text("browser.empty.noMatch", zh: "没有匹配的窗口")
@@ -338,6 +336,22 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
     private func lazyContextMenu(for key: WindowKey) -> (() -> NSMenu?)? {
         guard contextMenuProvider != nil else { return nil }
         return { [weak self] in self?.contextMenuProvider?(key) ?? nil }
+    }
+
+    /// 页脚“打开屏幕录制设置”入口：第一次要露出时才建，配置与原来逐项相同，插在原来的层次位置（caption 之下）。
+    private func makePermissionButton() -> NSButton {
+        let button = NSButton(title: WSL10n.text("browser.permission.openSettings", zh: "打开“屏幕录制”设置…"), target: nil, action: nil)
+        button.isBordered = false
+        button.font = WindowBrowserTypography.detail
+        button.contentTintColor = .linkColor
+        button.target = self
+        button.action = #selector(openScreenRecordingSettings)
+        button.setAccessibilityLabel(WSL10n.text("browser.permission.settingsLabel", zh: "打开屏幕录制设置"))
+        button.isHidden = true
+        materialHost.contentHost.addSubview(button, positioned: .below, relativeTo: captionField)
+        permissionButtonStorage = button
+        needsLayout = true
+        return button
     }
 
     /// 外观设置或系统辅助功能变化时局部刷新材质与层颜色，不改变窗口状态、
@@ -852,8 +866,9 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
         detailStatusField.frame = NSRect(x: textLeft, y: blockBottom,
                                          width: textWidth, height: detailHeight)
         searchField.frame = plan.searchRect
-        let buttonSize = permissionButton.isHidden ? .zero : permissionButton.intrinsicContentSize
-        permissionButton.frame = NSRect(
+        let permissionButton = permissionButtonStorage
+        let buttonSize = permissionButton.map { $0.isHidden ? .zero : $0.intrinsicContentSize } ?? .zero
+        permissionButton?.frame = NSRect(
             x: plan.footerRect.maxX - buttonSize.width,
             y: floor(plan.footerRect.midY - buttonSize.height / 2),
             width: buttonSize.width, height: buttonSize.height)
