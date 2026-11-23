@@ -374,7 +374,11 @@ extension AppDelegate {
             // 逐步打点（只记时间戳，慢的时候才拼成一行）：VM 重负载下见过 install=9521ms、
             // 已知分段却只有 ~1.5 s——差额落在哪一步，下一次日志直接写出来。
             var installSteps: [(name: String, at: CFAbsoluteTime)] = []
-            func installStep(_ name: String) { installSteps.append((name, CFAbsoluteTimeGetCurrent())) }
+            func installStep(_ name: String) {
+                installSteps.append((name, CFAbsoluteTimeGetCurrent()))
+                // 每一步也打一个 signpost 事件（fold 类目），Instruments 上不必等到超过 150 ms 才看得到。
+                SystemLog.foldSignposter.emitEvent("install-step", "\(name, privacy: .public)")
+            }
             defer {
                 let installMilliseconds = (CFAbsoluteTimeGetCurrent() - installStartedAt) * 1000
                 foldPhaseTotals["▸安装阶段合计", default: 0] += installMilliseconds / 1000
