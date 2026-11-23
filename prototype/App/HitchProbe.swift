@@ -90,7 +90,7 @@ extension GlanceProbe {
       return recorder.stop()
     }
     /// 收起／展开走 Metal：主线程的显示链接之外，同时记 drawable 的上屏时刻（呈现侧，见 Effects/PresentTimeline.swift）。
-    func measureWithPresents(_ body: () async throws -> Void) async throws -> (main: [Double], present: [Double]) {
+    func measureWithPresents(_ body: () async throws -> Void) async throws -> (main: [Double], present: PresentTimeline.Recording) {
       PresentTimeline.start()
       let main: [Double]
       do { main = try await measure(body) } catch { _ = PresentTimeline.stop(); throw error }
@@ -105,7 +105,7 @@ extension GlanceProbe {
     // 下一次收起若在那之前开始，会和这些补丁抢主线程（也会把它们量进下一次收起里）。
     // 一轮超时不整组中止：打印当时的状态、设法展开复原，记一次失败接着下一轮；连续 2 轮失败才放弃这一类。
     var folds: [[Double]] = [], unfolds: [[Double]] = []
-    var foldPresents: [[Double]] = [], unfoldPresents: [[Double]] = []
+    var foldPresents: [PresentTimeline.Recording] = [], unfoldPresents: [PresentTimeline.Recording] = []
     var foldFailures: [String] = []
     var consecutive = 0
     var hides: [String: Int] = [:]
@@ -268,14 +268,29 @@ extension GlanceProbe {
 
     // 呈现侧：同一套算法、同一个预算，算的是 Metal drawable 真正上屏的间隔（GPU／窗口服务器掉的帧在这里才看得到）。
     // 一次交互首个到末个上屏之间才算；没有上屏记录（虚拟机里收起动画关着）就只打印 INFO，不当作结果。
-    for (kind, runs) in presentResults {
+    for (kind, recordings) in presentResults {
+      let runs = recordings.map(\.moving)
       let measured = runs.filter { $0.count >= 2 }
+      // 起跑延迟：盖板第一次看得见到动画开始动（中间是安装／藏窗或恢复确认）。不是卡顿，单独报。
+      let delays = recordings.compactMap(\.startDelay).map { $0 * 1000 }.sorted()
+      if !delays.isEmpty {
+        print(String(format: "INFO hitch-present %@: start delay (first visible frame to first moving frame) median %.0f ms, max %.0f ms over %d rounds",
+          kind, delays[delays.count / 2], delays[delays.count - 1], delays.count))
+      }
       guard !measured.isEmpty else {
         print("INFO hitch-present \(kind): no Metal presents recorded\(vm && !animatedInVM ? " (VM: fold cover animation off)" : "")")
         continue
       }
       let stats = HitchMeter.merge(measured, refreshHz: recorder.refreshHz)
       print(HitchMeter.line(kind: kind, stats, prefix: "HITCH-present"))
+      // 长间隔落在一次交互的哪一段：第几个间隔／共几个，便于分清「动画中途掉帧」和「首帧与动画之间的空档」。
+      let frame = 1 / recorder.refreshHz
+      let late = measured.enumerated().flatMap { round, run in
+        HitchMeter.intervals(run).enumerated().compactMap { index, gap in
+          gap > frame * 1.5 ? String(format: "r%d#%d/%d:%.0f", round + 1, index + 1, run.count - 1, gap * 1000) : nil
+        }
+      }
+      print("INFO hitch-present \(kind): late intervals \(late.prefix(40).joined(separator: " "))\(late.count > 40 ? " …(\(late.count))" : "")")
       let problems = budget.violations(stats)
       print(problems.isEmpty
         ? "PASS hitch-present \(kind): \(vm ? "within the VM budget" : "within budget") (\(measured.count) of \(runs.count) rounds presented)"
