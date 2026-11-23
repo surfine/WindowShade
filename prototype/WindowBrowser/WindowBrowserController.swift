@@ -219,12 +219,15 @@ final class WindowBrowserController: NSObject {
 
     /// 规格 N3：一次面板会话一个区间（输入到达 → 面板关上），各阶段打事件。
     private var browserSignpost: OSSignpostIntervalState?
+    /// 这次面板会话里 refreshPanel 真正刷新了几次（性能计划 1A 要合并它，先量）。面板关上时写进日志。
+    private(set) var refreshPanelCount = 0
 
     private func markInputArrival(_ source: String) {
         if let browserSignpost { SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "superseded") }
         browserSignpost = SystemLog.windowBrowserSignposter.beginInterval(
             "session", id: SystemLog.windowBrowserSignposter.makeSignpostID(), "source=\(source, privacy: .public)")
         perfSessionID &+= 1
+        refreshPanelCount = 0
         perfMarks.removeAll()
         perfMarks["input-\(source)"] = CFAbsoluteTimeGetCurrent()
         didMarkFirstCatalogPublish = false
@@ -1463,6 +1466,9 @@ final class WindowBrowserController: NSObject {
     private func refreshPanel() {
         dispatchPrecondition(condition: .onQueue(.main))
         guard running, !environmentSuspended, let session, let contentView else { return }
+        refreshPanelCount += 1
+        let signpost = SystemLog.windowBrowserSignposter.beginInterval("refreshPanel", id: SystemLog.windowBrowserSignposter.makeSignpostID(), "n=\(self.refreshPanelCount)")
+        defer { SystemLog.windowBrowserSignposter.endInterval("refreshPanel", signpost) }
         let excluded = WindowBrowserSettings.excludedBundleIDs
         var records = catalog.publish().filter { !excluded.contains($0.bundleIdentifier) }
         if let app = session.app {
@@ -2682,8 +2688,9 @@ final class WindowBrowserController: NSObject {
 
     private func closePanel(reason: String) {
         if let browserSignpost {
-            SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "closed \(reason, privacy: .public)")
+            SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "closed \(reason, privacy: .public) refreshPanel=\(self.refreshPanelCount)")
             self.browserSignpost = nil
+            wlog("perf: refreshPanel count=\(refreshPanelCount) session=\(perfSessionID) reason=\(reason)")
         }
         dispatchPrecondition(condition: .onQueue(.main))
         if menuTracking.requestClose(reason: reason) {

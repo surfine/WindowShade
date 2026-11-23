@@ -567,6 +567,8 @@ final class GlanceController {
     }
 
     private func prepare(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("prepare", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("prepare", signpost) }
         if let existing = sessions[id] {
             if existing.stage == .closing, existing.rehiddenAt != nil {
                 // 真窗口已藏回、视频流已停：旧画面不能再当作实时会话复用。
@@ -645,6 +647,8 @@ final class GlanceController {
     }
 
     private func open(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("show", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("show", signpost) }
         guard let session = sessions[id] else { return }
         if session.stage == .shown || session.stage == .waitingForFrame { return }
         guard let target = target(for: id) else {
@@ -743,6 +747,8 @@ final class GlanceController {
     }
 
     private func close(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("hide", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("hide", signpost) }
         guard let session = sessions[id] else { return }
         switch session.stage {
         case .expanding, .closing:
@@ -767,6 +773,8 @@ final class GlanceController {
     }
 
     private func finish(_ session: GlanceSession, reason: String) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("finish", id: SystemLog.glanceSignposter.makeSignpostID(), "\(reason, privacy: .public)")
+        defer { SystemLog.glanceSignposter.endInterval("finish", signpost) }
         if sessions[session.id] === session {
             sessions.removeValue(forKey: session.id)
         }

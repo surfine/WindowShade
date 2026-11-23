@@ -89,6 +89,13 @@ extension GlanceProbe {
       do { try await body() } catch { _ = recorder.stop(); throw error }
       return recorder.stop()
     }
+    /// 收起／展开走 Metal：主线程的显示链接之外，同时记 drawable 的上屏时刻（呈现侧，见 Effects/PresentTimeline.swift）。
+    func measureWithPresents(_ body: () async throws -> Void) async throws -> (main: [Double], present: [Double]) {
+      PresentTimeline.start()
+      let main: [Double]
+      do { main = try await measure(body) } catch { _ = PresentTimeline.stop(); throw error }
+      return (main, PresentTimeline.stop())
+    }
     /// 状态先翻、动画后到：判定条件成立后再量一小段尾巴，盖住剩下的动画。
     func tail(_ ms: Int) async throws { try await Task.sleep(for: .milliseconds(ms), clock: .suspending) }
 
@@ -98,6 +105,7 @@ extension GlanceProbe {
     // 下一次收起若在那之前开始，会和这些补丁抢主线程（也会把它们量进下一次收起里）。
     // 一轮超时不整组中止：打印当时的状态、设法展开复原，记一次失败接着下一轮；连续 2 轮失败才放弃这一类。
     var folds: [[Double]] = [], unfolds: [[Double]] = []
+    var foldPresents: [[Double]] = [], unfoldPresents: [[Double]] = []
     var foldFailures: [String] = []
     var consecutive = 0
     var hides: [String: Int] = [:]
@@ -106,7 +114,7 @@ extension GlanceProbe {
       await ShareableContentCache.shared.prefetch()
       do {
         let started = CACurrentMediaTime()
-        let fold = try await measure {
+        let fold = try await measureWithPresents {
           owner.shade(element, id)
           try await wait("hitch fold \(round)", timeout: foldLimit) {
             self.owner.shaded[self.id]?.overlay.map { $0.isVisible && $0.alphaValue > 0.5 } == true
@@ -116,16 +124,21 @@ extension GlanceProbe {
         }
         if let hide = owner.shaded[id]?.hide { hides["\(hide)", default: 0] += 1 }
         try await Task.sleep(for: .milliseconds(500), clock: .suspending)
-        let unfold = try await measure {
+        let unfold = try await measureWithPresents {
           _ = owner.unshade(id)
+          // 先看行程内的状态，动画跑完才去问 CGWindowList：量的正是这段时间的主线程，
+          // 探针自己每 8 ms 一次的窗口列表查询不能算进卡顿里。条件仍是三者同时成立。
           try await wait("hitch unfold \(round)", timeout: unfoldLimit) {
-            self.onscreen(self.id) && self.owner.shaded[self.id] == nil
+            self.owner.shaded[self.id] == nil
               && self.owner.duoController.windowEffects.activeCount == 0
+              && self.onscreen(self.id)
           }
           try await tail(150)
         }
-        folds.append(fold)
-        unfolds.append(unfold)
+        folds.append(fold.main)
+        unfolds.append(unfold.main)
+        foldPresents.append(fold.present)
+        unfoldPresents.append(unfold.present)
         consecutive = 0
         if CACurrentMediaTime() - started > 6 {
           print(String(format: "INFO hitch fold round %d: slow round %.1f s", round, CACurrentMediaTime() - started))
@@ -150,6 +163,7 @@ extension GlanceProbe {
       print("FAIL hitch fold: \(foldFailures.count) of \(folds.count + foldFailures.count) rounds did not finish; first: \(foldFailures[0])")
     }
     results += [("fold", folds), ("unfold", unfolds)]
+    let presentResults = [("fold", foldPresents), ("unfold", unfoldPresents)]
 
     // 窗口浏览开／关（同 soak-browser：只开关面板，不对任何窗口发动作）。
     if WindowBrowserSettings.keyboardPanelEnabled {
@@ -161,6 +175,7 @@ extension GlanceProbe {
         browser.stop()
       }
       var opens: [[Double]] = [], closes: [[Double]] = []
+      var refreshes: [Int] = []
       for round in 1...rounds {
         var refused = false
         opens.append(try await measure {
@@ -177,6 +192,7 @@ extension GlanceProbe {
           print("FAIL hitch browser: the panel refused to open at round \(round)")
           break
         }
+        refreshes.append(browser.refreshPanelCount)
         closes.append(try await measure {
           browser.probeClosePanel()
           try await wait("hitch browser close \(round)", timeout: 5) { !browser.probePanelVisible }
@@ -185,6 +201,11 @@ extension GlanceProbe {
         try await Task.sleep(for: .milliseconds(200), clock: .suspending)
       }
       results += [("browser-open", opens), ("browser-close", closes)]
+      // 每次打开（含列表填满和 350 ms 尾巴）里 refreshPanel 真正刷新了几次：1A 合并刷新的直接读数。
+      if !refreshes.isEmpty {
+        let sorted = refreshes.sorted()
+        print("INFO hitch browser-open: refreshPanel per open min=\(sorted[0]) median=\(sorted[sorted.count / 2]) max=\(sorted[sorted.count - 1]) total=\(sorted.reduce(0, +))")
+      }
     } else {
       print("SKIP hitch browser: Window browser is off in Settings; the probe does not change settings")
     }
@@ -242,6 +263,23 @@ extension GlanceProbe {
         let hardware = HitchMeter.Budget.hardware.violations(stats)
         print("INFO hitch \(kind): on hardware this would be \(hardware.isEmpty ? "PASS" : "FAIL (\(hardware.joined(separator: ", ")))")")
       }
+      fflush(stdout)
+    }
+
+    // 呈现侧：同一套算法、同一个预算，算的是 Metal drawable 真正上屏的间隔（GPU／窗口服务器掉的帧在这里才看得到）。
+    // 一次交互首个到末个上屏之间才算；没有上屏记录（虚拟机里收起动画关着）就只打印 INFO，不当作结果。
+    for (kind, runs) in presentResults {
+      let measured = runs.filter { $0.count >= 2 }
+      guard !measured.isEmpty else {
+        print("INFO hitch-present \(kind): no Metal presents recorded\(vm && !animatedInVM ? " (VM: fold cover animation off)" : "")")
+        continue
+      }
+      let stats = HitchMeter.merge(measured, refreshHz: recorder.refreshHz)
+      print(HitchMeter.line(kind: kind, stats, prefix: "HITCH-present"))
+      let problems = budget.violations(stats)
+      print(problems.isEmpty
+        ? "PASS hitch-present \(kind): \(vm ? "within the VM budget" : "within budget") (\(measured.count) of \(runs.count) rounds presented)"
+        : "FAIL hitch-present \(kind): \(problems.joined(separator: ", "))\(vm ? " (VM budget)" : "") (\(measured.count) of \(runs.count) rounds presented)")
       fflush(stdout)
     }
   }

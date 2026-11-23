@@ -79,6 +79,10 @@ struct HitchMeterTests {
 
     let line = HitchMeter.line(kind: "fold", stall)
     expect(line.hasPrefix("HITCH fold n=1 ratio=32.26 ms/s worst=50.0 ms p95=16.7 ms refresh=60 Hz"), "summary line format: \(line)")
+    // 呈现侧同一格式，只换前缀；perf-report.sh 靠 `HITCH ` 与 `HITCH-present ` 区分两组。
+    let present = HitchMeter.line(kind: "fold", stall, prefix: "HITCH-present")
+    expect(present.hasPrefix("HITCH-present fold n=1 ratio=32.26 ms/s worst=50.0 ms") && present.dropFirst("HITCH-present".count) == line.dropFirst("HITCH".count),
+           "present line differs only in prefix: \(present)")
 
     print(failures == 0 ? "PASS hitch-meter tests" : "FAIL hitch-meter tests: \(failures)")
     exit(failures == 0 ? 0 : 1)
