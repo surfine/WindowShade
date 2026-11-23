@@ -2686,6 +2686,7 @@ final class NotchController {
     var isAlerting: Bool { panels.values.contains { $0.isAlerting } }
     func syncWatchersForProbe() { syncWatchers() }
     func isWatchingTitle(_ id: CGWindowID) -> Bool { watcher.isWatching(id) }
+    func isTitleWatchRegistered(_ id: CGWindowID) -> Bool { watcher.isRegistered(id) }
     var tileKindsForProbe: [(id: CGWindowID, kind: NotchTile.Kind)] { tiles().map { ($0.id, $0.kind) } }
 
     // MARK: - 飞

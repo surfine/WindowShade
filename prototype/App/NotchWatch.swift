@@ -16,11 +16,19 @@ final class WindowTitleWatcher {
     private var pending: [CGWindowID: DispatchWorkItem] = [:]
     /// 挂失败的窗口：到点前不再问（syncWatchers 每 2 秒来一次，每次都是同步的辅助功能调用）。
     private var failures: [CGWindowID: (retryAt: TimeInterval, delay: TimeInterval)] = [:]
+    /// 正在后台注册标题通知的窗口（性能计划第二轮）：值是这次注册的序号，unwatch／App 退出时删掉即作废。
+    private var registering: [CGWindowID: (pid: pid_t, serial: UInt64)] = [:]
+    private var registrationSerial: UInt64 = 0
+    /// 标题通知注册是发给目标 App 的同步 IPC，它忙的时候要等（2017 MacBook 上 70 秒里约 180 ms 压在主线程）。
+    private static let registrationQueue = DispatchQueue(label: "WindowShade.title-watch-ax", qos: .utility)
     private var terminateObserver: NSObjectProtocol?
     static let settle: TimeInterval = 1.0
 
-    var watchedIDs: [CGWindowID] { Array(watched.keys) }
-    func isWatching(_ id: CGWindowID) -> Bool { watched[id] != nil }
+    /// 注册在途的也算「在盯」：和原来同步注册时一样，基准标题只在开始盯时记一次，收起结束时照样撤掉。
+    var watchedIDs: [CGWindowID] { Array(watched.keys) + registering.keys.filter { watched[$0] == nil } }
+    func isWatching(_ id: CGWindowID) -> Bool { watched[id] != nil || registering[id] != nil }
+    /// 标题通知已经真的注册上（不含在途）。只给探针用。
+    func isRegistered(_ id: CGWindowID) -> Bool { watched[id] != nil }
 
     init() {
         // pid 会被复用：退出的 App 留下的观察者不能让新进程碰到。
@@ -33,16 +41,37 @@ final class WindowTitleWatcher {
     }
 
     func watch(id: CGWindowID, pid: pid_t, element: AXUIElement) {
-        guard watched[id] == nil else { return }
+        guard watched[id] == nil, registering[id] == nil else { return }
         let now = CACurrentMediaTime()
         if let failure = failures[id], now < failure.retryAt { return }
-        let refcon = Unmanaged.passUnretained(self).toOpaque()
-        if let observer = observer(for: pid),
-           AXObserverAddNotification(observer, element, kAXTitleChangedNotification as CFString, refcon) == .success {
-            failures.removeValue(forKey: id)
-            watched[id] = (pid, element)
-            return
+        guard let observer = observer(for: pid) else { registrationFailed(id: id, pid: pid, now: now); return }
+        // 注册在后台串行队列发出，结果回主线程记账；成败的处理与原来同步注册时相同。
+        registrationSerial &+= 1
+        let serial = registrationSerial
+        registering[id] = (pid, serial)
+        let request = TitleWatchRegistration(observer: observer, element: element,
+                                             refcon: UInt(bitPattern: Unmanaged.passUnretained(self).toOpaque()))
+        Self.registrationQueue.async { [weak self] in
+            let ok = request.register()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                guard self.registering[id]?.serial == serial else {
+                    // 在途时被 unwatch 或 App 退出：注册上的这一条撤掉，不留。
+                    if ok { Self.registrationQueue.async { request.unregister() } }
+                    return
+                }
+                self.registering.removeValue(forKey: id)
+                if ok {
+                    self.failures.removeValue(forKey: id)
+                    self.watched[id] = (pid, element)
+                } else {
+                    self.registrationFailed(id: id, pid: pid, now: CACurrentMediaTime())
+                }
+            }
         }
+    }
+
+    private func registrationFailed(id: CGWindowID, pid: pid_t, now: TimeInterval) {
         let delay = AXWatchRetryPolicy.nextDelay(after: failures[id]?.delay)
         failures[id] = (now + delay, delay)
         // 窗口早已不在了的记录没人来 unwatch，过了重试时间的顺手清掉。
@@ -51,6 +80,7 @@ final class WindowTitleWatcher {
     }
 
     private func dropApp(_ pid: pid_t) {
+        for (id, entry) in registering where entry.pid == pid { registering.removeValue(forKey: id) }
         for (id, entry) in watched where entry.pid == pid {
             pending.removeValue(forKey: id)?.cancel()
             watched.removeValue(forKey: id)
@@ -60,6 +90,7 @@ final class WindowTitleWatcher {
 
     private func removeObserverIfIdle(_ pid: pid_t) {
         guard !watched.values.contains(where: { $0.pid == pid }),
+              !registering.values.contains(where: { $0.pid == pid }),
               let observer = observers.removeValue(forKey: pid) else { return }
         CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
     }
@@ -67,6 +98,7 @@ final class WindowTitleWatcher {
     func unwatch(_ id: CGWindowID) {
         pending.removeValue(forKey: id)?.cancel()
         failures.removeValue(forKey: id)
+        if let inFlight = registering.removeValue(forKey: id) { removeObserverIfIdle(inFlight.pid) }
         guard let entry = watched.removeValue(forKey: id) else { return }
         if let observer = observers[entry.pid] {
             AXObserverRemoveNotification(observer, entry.element, kAXTitleChangedNotification as CFString)
@@ -499,5 +531,22 @@ extension MenuBarRoom {
         if app.bundleIdentifier?.hasPrefix("com.apple.") == true { return true }
         let path = (app.bundleURL ?? app.executableURL)?.path ?? ""
         return path.hasPrefix("/System/") || path.hasPrefix("/usr/")
+    }
+}
+
+/// 标题通知的注册请求：观察者与元素是不可变引用，AXObserverAdd/RemoveNotification 可在任意线程发起，
+/// 回调仍由主线程 runloop 上的 source 投递。只在 WindowTitleWatcher 的串行注册队列上用。
+private struct TitleWatchRegistration: @unchecked Sendable {
+    let observer: AXObserver
+    let element: AXUIElement
+    let refcon: UInt
+
+    func register() -> Bool {
+        AXObserverAddNotification(observer, element, kAXTitleChangedNotification as CFString,
+                                  UnsafeMutableRawPointer(bitPattern: refcon)) == .success
+    }
+
+    func unregister() {
+        AXObserverRemoveNotification(observer, element, kAXTitleChangedNotification as CFString)
     }
 }

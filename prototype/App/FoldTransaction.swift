@@ -992,13 +992,25 @@ extension AppDelegate {
                                        label: String, reason: String,
                                        verify: Bool = true,
                                        element: AXUIElement? = nil) -> AXUIElement {
-        var win = element ?? resolvedWindowElement(for: state)
         let safePos = safeRestorePosition(for: state, desired: pos)
-        var sizeErr = setAXSize(win, state.originalSize)
+        let result = Self.applyRestoredGeometryAX(
+            element: element, original: state.element, pid: state.pid, sourceWindowID: state.sourceWindowID,
+            size: state.originalSize, position: safePos, verify: verify)
+        logRestoredGeometry(result, state: state, desired: pos, safePos: safePos, label: label, reason: reason)
+        return result.window
+    }
+
+    /// applyRestoredGeometry 的 AX 部分：只用 AX，可在任意线程调用（展开后的几次校正在串行 AX 队列上做）。
+    nonisolated static func applyRestoredGeometryAX(
+        element: AXUIElement?, original: AXUIElement, pid: pid_t, sourceWindowID: CGWindowID,
+        size: CGSize, position safePos: CGPoint, verify: Bool
+    ) -> RestoredGeometryResult {
+        var win = element ?? resolveWindowElement(original, pid: pid, sourceWindowID: sourceWindowID)
+        var sizeErr = setAXSize(win, size)
         var posErr = setAXPositionReturningError(win, safePos)
         if element != nil, sizeErr != .success || posErr != .success {
-            win = resolvedWindowElement(for: state)
-            sizeErr = setAXSize(win, state.originalSize)
+            win = resolveWindowElement(original, pid: pid, sourceWindowID: sourceWindowID)
+            sizeErr = setAXSize(win, size)
             posErr = setAXPositionReturningError(win, safePos)
         }
         let failed = sizeErr != .success || posErr != .success
@@ -1012,11 +1024,15 @@ extension AppDelegate {
         } else {
             actual = ""
         }
-        wlog("geometry: \(reason) \(label) target=(\(Int(safePos.x)),\(Int(safePos.y)) \(Int(state.originalSize.width))x\(Int(state.originalSize.height))) err=(size:\(sizeErr),pos:\(posErr))\(actual)")
+        return RestoredGeometryResult(window: win, sizeError: sizeErr, positionError: posErr, actual: actual)
+    }
+
+    func logRestoredGeometry(_ result: RestoredGeometryResult, state: ShadeState, desired pos: CGPoint,
+                             safePos: CGPoint, label: String, reason: String) {
+        wlog("geometry: \(reason) \(label) target=(\(Int(safePos.x)),\(Int(safePos.y)) \(Int(state.originalSize.width))x\(Int(state.originalSize.height))) err=(size:\(result.sizeError),pos:\(result.positionError))\(result.actual)")
         if safePos != pos {
             wlog("restore: clamped invisible target app=\(state.appName) pos=(\(Int(safePos.x)),\(Int(safePos.y)))")
         }
-        return win
     }
 
     // 按隐藏方式把真窗口恢复可见，并放到指定位置
@@ -1074,17 +1090,29 @@ extension AppDelegate {
 
         // 前几次尝试只校正几何，最后一次才 raise+focus：旧实现每次尝试都重新
         // 激活/聚焦，restoreAll 批量展开时会造成焦点连环跳（每次 3~4 次 focus）。
-        var resolvedElement: AXUIElement?
+        // 性能计划第二轮：这几次校正的 AX 写入（尺寸、位置、raise、focus）是发给刚恢复的目标 App 的同步 IPC，
+        // 慢机上它还在忙，每次展开约 100 ms 压在主线程（2017 MacBook sample）。时刻与次数不变，
+        // 改在串行的 AX 队列上按原顺序发出（和带到前台的 raise／focus 同一条队列，先后不乱）；
+        // 屏幕安全区照旧在主线程算，日志与解析出的元素回主线程记。
+        let pinBox = PinElementBox()
         func attempt(_ label: String, focus: Bool, verify: Bool = true) {
             guard restorePinTokens[id] == token else { return }
-            let win = marking("restore: 几何校正") {
-                applyRestoredGeometry(state, to: pos, label: label, reason: reason,
-                                      verify: verify, element: resolvedElement)
+            let safePos = safeRestorePosition(for: state, desired: pos)
+            let original = state.element, pid = state.pid, source = state.sourceWindowID, size = state.originalSize
+            let element = pinBox.element
+            let report = MainQueueGeometryReport { [weak self] result in
+                pinBox.element = result.window
+                self?.logRestoredGeometry(result, state: state, desired: pos, safePos: safePos, label: label, reason: reason)
             }
-            resolvedElement = win
-            if focus {
-                raiseAXWindow(win)
-                focusAXWindow(win, pid: state.pid)
+            Self.restoreFrontQueue.async {
+                let result = Self.applyRestoredGeometryAX(
+                    element: element, original: original, pid: pid, sourceWindowID: source,
+                    size: size, position: safePos, verify: verify)
+                if focus {
+                    raiseAXWindow(result.window)
+                    focusAXWindow(result.window, pid: pid)
+                }
+                DispatchQueue.main.async { report.call(result) }
             }
         }
 
@@ -1101,7 +1129,7 @@ extension AppDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.10) {
                 // 这时还原动画早已走完：窗口又是最小化的，是人（或 App）刚把它收回去了，不再拉出来、不抢焦点。
-                if let win = resolvedElement, axBoolAttribute(win, kAXMinimizedAttribute as String) {
+                if let win = pinBox.element, axBoolAttribute(win, kAXMinimizedAttribute as String) {
                     self.restorePinTokens[id] = UUID()
                     wlog("restore: id=\(id) minimized again after restore; late pin skipped")
                     return
@@ -1435,4 +1463,22 @@ private struct RevealObserverRegistration: @unchecked Sendable {
         ]
         return results.contains(.success)
     }
+}
+
+/// applyRestoredGeometryAX 的结果：值与 AX 元素引用，可从 AX 队列交回主线程。
+struct RestoredGeometryResult: Sendable {
+    let window: AXUIElement
+    let sizeError: AXError
+    let positionError: AXError
+    let actual: String
+}
+
+/// 展开后几次校正共用的「上一档解析出的元素」：只在主线程读写。
+private final class PinElementBox {
+    var element: AXUIElement?
+}
+
+/// 校正结果的回调：主线程造好，经 AX 队列带过去，只在回到主队列后调用。
+private struct MainQueueGeometryReport: @unchecked Sendable {
+    let call: (RestoredGeometryResult) -> Void
 }
