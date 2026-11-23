@@ -1315,7 +1315,10 @@ final class WindowBrowserController: NSObject {
             currentAppInstance: catalog.identityAllocator.knownApplicationInstance(pid: pid))
         if accepts && !activeDemand.execution.isCancelled {
             catalog.applyDiscovery(result, pid: pid)
-            refreshPanel()
+            // 性能计划 1A：每个 App 的探查结果各自回主线程，打开面板时十几个结果排在同一段主队列里，
+            // 原来每个都整个刷新一次（每次约 7 ms，M5）。目录先更新，刷新合并到这些结果之后做一次；
+            // 最终列表与逐个刷新的最后一次相同。
+            scheduleCoalescedRefreshPanel()
         } else {
             wlog("window-browser: stale metadata dropped pid=\(pid) request=\(requestID.value)")
         }
@@ -1463,8 +1466,24 @@ final class WindowBrowserController: NSObject {
 
     // MARK: 面板渲染
 
+    /// 有一次合并刷新排在主队列里还没跑。期间任何一次直接的 refreshPanel() 都会清掉它（已经刷新到最新）。
+    private var coalescedRefreshPending = false
+
+    /// 把刷新排到主队列当前已排着的工作之后，期间再来的请求并进同一次。
+    private func scheduleCoalescedRefreshPanel() {
+        guard !coalescedRefreshPending else { return }
+        coalescedRefreshPending = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.coalescedRefreshPending else { return }
+                self.refreshPanel()
+            }
+        }
+    }
+
     private func refreshPanel() {
         dispatchPrecondition(condition: .onQueue(.main))
+        coalescedRefreshPending = false
         guard running, !environmentSuspended, let session, let contentView else { return }
         refreshPanelCount += 1
         let signpost = SystemLog.windowBrowserSignposter.beginInterval("refreshPanel", id: SystemLog.windowBrowserSignposter.makeSignpostID(), "n=\(self.refreshPanelCount)")
