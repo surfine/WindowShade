@@ -110,6 +110,8 @@ wait_load() {
 
 MACHINE=$(rsh 'echo "$(sysctl -n hw.model) · $(sysctl -n machdep.cpu.brand_string | sed "s/(R)//g; s/(TM)//g; s/ CPU.*//; s/  */ /g") · macOS $(sw_vers -productVersion)"')
 MACHINE="$MACHINE · x86_64 build"
+# 「减少动态效果」开着时收起不播 Metal 卷帘（没有 present-* 两类），路径不同，记进机器描述里，比较时分开。
+[ "$(rsh 'defaults read com.apple.universalaccess reduceMotion 2>/dev/null' || true)" != 1 ] || MACHINE="$MACHINE · 减少动态效果开"
 OUT=.build/perf/intel-floor/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$OUT"
 ledger_flag=(); [ "$LEDGER" = 1 ] || ledger_flag=(--no-ledger)
