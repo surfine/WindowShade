@@ -333,6 +333,13 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
         contextMenuProvider = provider
     }
 
+    /// 卡片／列表行拿到的是「右键时再问控制器要菜单」的闭包，不是现成的 NSMenu。
+    /// 菜单内容由控制器在右键当下按当前状态生成，和原来刷新时预先生成的逐项相同。
+    private func lazyContextMenu(for key: WindowKey) -> (() -> NSMenu?)? {
+        guard contextMenuProvider != nil else { return nil }
+        return { [weak self] in self?.contextMenuProvider?(key) ?? nil }
+    }
+
     /// 外观设置或系统辅助功能变化时局部刷新材质与层颜色，不改变窗口状态、
     /// 不触发任何截图，也不重建数据。
     func refreshMaterialAppearance() {
@@ -613,7 +620,7 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
                 card.configure(record: record, actions: actions, status: status,
                                selected: showsSelectionRing(for: record.key),
                                busy: busyKeys.contains(record.key),
-                               params: params, menu: contextMenuProvider?(record.key))
+                               params: params, menu: lazyContextMenu(for: record.key))
                 card.placeholderIcon = iconProvider.icon(for: record.key.application.pid)
                 card.applyThumbnail(thumbnailImages[record.key],
                                     note: thumbnailNotes[record.key])
@@ -624,7 +631,7 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
                               busy: busyKeys.contains(record.key),
                               params: params,
                               icon: iconProvider.icon(for: record.key.application.pid),
-                              menu: contextMenuProvider?(record.key))
+                              menu: lazyContextMenu(for: record.key))
             }
         }
     }
@@ -950,7 +957,7 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
                                 selected: showsSelectionRing(for: record.key),
                                 busy: busyKeys.contains(record.key),
                                 params: params,
-                                menu: contextMenuProvider?(record.key))
+                                menu: lazyContextMenu(for: record.key))
         gridItem.card.placeholderIcon = iconProvider.icon(for: record.key.application.pid)
         gridItem.card.applyThumbnail(thumbnailImages[record.key],
                                      note: thumbnailNotes[record.key])
@@ -988,7 +995,7 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
                           busy: busyKeys.contains(record.key),
                           params: params,
                           icon: iconProvider.icon(for: record.key.application.pid),
-                          menu: contextMenuProvider?(record.key))
+                          menu: lazyContextMenu(for: record.key))
         return rowView
     }
 

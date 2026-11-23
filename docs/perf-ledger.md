@@ -8,7 +8,7 @@
 - `scripts/release-gate.sh` 会打印候选包 build 号对应的最近一行（INFO）。
 - 从 2026-11-23（1254aa1f）起多记两类 `present-fold`、`present-unfold`：呈现侧，Metal drawable 真正上屏的间隔，同一预算。只算盖板看得见、动画在动的帧；盖板静止等藏窗／恢复确认的那段是起跑延迟，不算卡顿（探针另印 `start delay`）。主线程（不带 present-）照旧是显示链接量的。
 - Intel 真机用 `scripts/intel-floor.sh user@host`（编 x86_64 包、传过去、跑两遍 hitch 和静置能耗，各记一行）。
-- 2026-11-23 的 M5 browser-open 比 11-23 早先那两行高一倍（455–460 vs 196–226 ms/s）：同一台机器，当时桌面上开着的 App 与窗口更多（refreshPanel 每次打开 17 次）。比较时只和同一天、同一桌面状态的基线比。
+- 2026-11-23 的 M5 browser-open 比 11-23 早先那两行高一倍（455–460 vs 196–226 ms/s）：同一台机器，原因未查证，可能是当时桌面上开着的 App 与窗口不同（新尺下 refreshPanel 每次打开 17 次）。比较时只和同一天、同一桌面状态的基线比。
 
 | 日期 | 版本 (build) 提交 | 机器 | 刷新率 | 对照预算 | 各类 ratio/worst |
 | --- | --- | --- | --- | --- | --- |
