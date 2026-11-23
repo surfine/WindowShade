@@ -120,9 +120,9 @@ extension AppDelegate {
         FoldVerifier(
             schedule: { delay, action in DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action) },
             isCurrent: { [weak self] in self?.foldCallbackIsCurrent(expected, maximumAge: maxAge) == true },
-            observation: { [weak self] in
-                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { return .unknown }
-                return self.observeFoldHide(state.hide, win: state.element, pid: state.pid, id: id)
+            asyncObservation: { [weak self] done in
+                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { done(.unknown); return }
+                self.observeFoldHideOffMain(state.hide, win: state.element, pid: state.pid, id: id, completion: done)
             },
             salvage: { [weak self] in
                 guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id],
@@ -135,9 +135,9 @@ extension AppDelegate {
                 setAXMinimized(state.element, true)
                 return true
             },
-            salvagedObservation: { [weak self] in
-                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { return .unknown }
-                return self.observeFoldHide(.minimized, win: state.element, pid: state.pid, id: id)
+            asyncSalvagedObservation: { [weak self] done in
+                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { done(.unknown); return }
+                self.observeFoldHideOffMain(.minimized, win: state.element, pid: state.pid, id: id, completion: done)
             },
             lateObservationWindow: late,
             onExpired: { [weak self] in
