@@ -19,7 +19,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <sparkle:belowVersion>17</sparkle:belowVersion>
       </sparkle:informationalUpdate>
       <link>https://github.com/surfine/WindowShade/releases/tag/v1.0.23</link>
-      <description><![CDATA[Intel 实验版第一次在真实的 2017 MacBook 上完整实测并收了一批卡顿：收起从 507–514 降到 142–155 ms/s，展开从 598–605 降到 120–175，窗口浏览打开从 412–414 降到 345–352，看一眼从 7.7–11.5 降到 3.8–4.6 并进入 Apple 卡顿预算。窗口浏览关闭反而从 21–26 退到 87–97（每次关多一帧，约 33 ms），收起、展开、窗口浏览开关与 glance-hide 仍超预算；Intel 版继续标实验版，数字与差距都写在下面的表里。另外修好窗口浏览在“始终显示滚动条”时把文档最后一行裁掉的问题。]]></description>
+      <description><![CDATA[修好窗口浏览在「始终显示滚动条」时裁掉最后一行的问题，并减少收起窗口、展开窗口、打开窗口浏览和「看一眼」时的卡顿。Intel 版仍在实验阶段，旧款 Intel Mac 上「看一眼」已经顺畅，收起、展开和窗口浏览仍会偶尔顿一下，关闭窗口浏览比上一版慢。需要 macOS 15 或更新版本。]]></description>
       <enclosure url="https://github.com/surfine/WindowShade/releases/download/v1.0.23/WindowShade-v1.0.23.zip" length="10212917" type="application/octet-stream" sparkle:edSignature="n/PoSpEc2M+BIJtlLHFo7Y1LM5w/s4glTNXOlGLI21VIPs2dpCOYDVg2xpgMSHldRWv6lJfs9J4VAn/Tv5DYBQ=="></enclosure>
     </item>
 
@@ -54,6 +54,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 3OZWUPQrxV1ebOnFdH+xNkltU0qdlUt/eG4H4VgjUYPADMS5Dy2DrlC/D7Gl5L1fxXTgmecppOVSlfG7nPW/Aw==
-length: 4988
+edSignature: gQSdk6UZIjH4u6z1NmbwxHU2FCoraR0Xo7GrAOd67ZztKwIR0xWqumtqcU16jg4pXA0dnB2+pEHAsC5uTlHACg==
+length: 4744
 -->

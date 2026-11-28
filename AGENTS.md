@@ -45,6 +45,7 @@ Load the named skill before starting the task, not after.
 | Reviewing a UI or a design | `design-critique` |
 | UI microcopy, error text, empty states | `ux-copy` |
 | Accessibility audit (WCAG) | `accessibility-review` |
+| Release notes, CHANGELOG, README, public docs | `no-slop` (and `docs/copy-guide.md`) |
 | GitHub PR review comments | `gh-address-comments`; failing CI `gh-fix-ci` |
 
 ### Explicit request only
@@ -63,3 +64,7 @@ verification is `scripts/local-gate.sh check` (it runs `./build.sh --check`),
 and `docs/testing.md` says which test layer a change needs. `Topit/` is a
 git-ignored local reference clone of another app, not this project. `promo/`,
 `film/` and `video/` are git-ignored; do not commit rendered media from them.
+`docs/releases/` and `CHANGELOG.md` are written for Mac end users (GitHub
+Releases and Sparkle appcast), not internal QA or benchmark logs — follow
+`no-slop` and `docs/copy-guide.md`, and keep internal perf numbers, symbol/test
+names, commit hashes, and build UUIDs out of them.
