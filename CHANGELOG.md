@@ -4,7 +4,7 @@ One line per release. Full notes, downloads and checksums are on [GitHub Release
 
 | Version | Date | Highlights |
 | --- | --- | --- |
-| [1.0.23](docs/releases/v1.0.23.md) | 2026-11-29 | Intel build measured on a real 2017 MacBook: Glance inside Apple's hitch budget, roll-up / unfold / window browser 2–4× cheaper but still over; the same fixes help Apple Silicon; the window browser no longer clips the last line with always-on scroll bars. / Intel 实验版首次在真机量测：看一眼进预算，收起／展开／窗口浏览快 2–4 倍但仍超；同一批修正也带回 Apple Silicon；窗口浏览不再裁掉最后一行。 |
+| [1.0.23](docs/releases/v1.0.23.md) | 2026-11-29 | Intel build measured on a real 2017 MacBook: Glance inside Apple's hitch budget, roll-up and unfold 3.5–5× cheaper, window-browser close ~3× and open ~15%, all four still over; the same fixes help Apple Silicon; the window browser no longer clips the last line with always-on scroll bars. / Intel 实验版首次在真机量测：看一眼进预算，收起／展开快 3.5–5 倍、窗口浏览关闭约 3 倍、打开约省 15%，四类仍超；同一批修正也带回 Apple Silicon；窗口浏览不再裁掉最后一行。 |
 | [1.0.22](docs/releases/v1.0.22.md) | 2026-11-16 | Notch edges settled, three Stage Manager edge cases, one title-bar target rule, Bluetooth permission, four dead switches gone, shortcuts for new setups. / 刘海边界收拾干净，台前调度三处边界；标题栏目标统一、蓝牙授权、四个假开关下架、新装带回快捷键。 |
 | [1.0.21](docs/releases/v1.0.21.md) | 2026-11-09 | First experimental Intel build; the notch's springs and expanded shape match the macOS 27.3 system island. Beta channel only. / 首个 Intel 实验版；刘海的弹簧与展开几何对齐 macOS 27.3 系统灵动岛。只走测试频道。 |
 | [1.0.20](docs/releases/v1.0.20.md) | 2026-11-02 | A Features page with eight real switches, seeded from what you already use; window fixes for macOS 26 double-click, fold flash and corner parking. / 功能页与 8 个真开关，升级保持原样；修好 macOS 26 双击缩放、收起闪屏与角落停车。 |

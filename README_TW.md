@@ -48,7 +48,7 @@
 到 [Releases](https://github.com/surfine/WindowShade/releases/latest) 下載最新的 DMG，開啟後把 `WindowShade.app` 拖進“應用程式”，再開啟它，按提示給權限。（ZIP 是同一個 App，應用程式內更新用的就是它。）它住在選單列裡，不佔 Dock 位置。
 
 - **要 macOS 15 以上。** 主力是 Apple Silicon 版。
-- **Intel Mac（實驗，1.0.21 起）。** Releases 裡另有 `-intel.zip` 安裝包。從 1.0.23 起，它在 2017 年款 MacBook（MacBook10,1）上做過實測與調校：「看一眼」已達到 Apple 的流暢標準（卡頓預算）；收起、展開與視窗瀏覽的開關比 1.0.22 快 2–4 倍，但這四項仍未達標，所以繼續標為實驗版。刷臉解鎖、聲紋和合蓋桌面效果在 Intel 上關閉且不顯示；置頂預覽、子母畫面和其餘功能照常。Intel 版從自己的更新清單取更新，不會與 Apple Silicon 版混用。遇到問題，請[提一個 issue](https://github.com/surfine/WindowShade/issues/new)。
+- **Intel Mac（實驗，1.0.21 起）。** Releases 裡另有 `-intel.zip` 安裝包。從 1.0.23 起，它在 2017 年款 MacBook（MacBook10,1）上做過實測與調校：「看一眼」已達到 Apple 的流暢標準（卡頓預算）；收起與展開比 1.0.22 快 3.5–5 倍，視窗瀏覽關閉快約 3 倍、開啟省約 15%；這四項仍未達標，所以繼續標為實驗版。刷臉解鎖、聲紋和合蓋桌面效果在 Intel 上關閉且不顯示；置頂預覽、子母畫面和其餘功能照常。Intel 版從自己的更新清單取更新，不會與 Apple Silicon 版混用。遇到問題，請[提一個 issue](https://github.com/surfine/WindowShade/issues/new)。
 - **下載包大小：** [最新 Releases](https://github.com/surfine/WindowShade/releases/latest) 會列出 ZIP、DMG 和單獨的 Intel ZIP，各帶一份 SHA-256。
 - **已通過 Apple 公證。** 第一次開啟時系統會自己檢查，不用再手動放行。
 - **從 1.0.16 及以前升級：** 這一版要手動下載一次，裝好後在“系統設定 → 隱私權與安全性”裡重新開啟輔助使用（開過螢幕錄製的，也重新開啟）。之後就能在選單裡更新。
@@ -130,7 +130,7 @@ WindowShade 只改過一項系統設定：Dock 的「最小化效果」。用到
 
 ## 開發中
 
-目前下載版是 **1.0.23**，上面寫的都在裡面。這一版在 2017 年款 MacBook 上收尾了 Intel 實驗版的效能調校：「看一眼」已達到 Apple 的流暢標準（卡頓預算），收起、展開與視窗瀏覽快了 2–4 倍但仍未達標，所以 Intel 版繼續標為實驗版；同一批修正也讓 Apple Silicon 的展開快了一倍。另外修好視窗瀏覽在「永遠顯示捲動軸」時裁掉文件最後一行的問題。[釋出說明](docs/releases/v1.0.23.md)
+目前下載版是 **1.0.23**，上面寫的都在裡面。這一版在 2017 年款 MacBook 上收尾了 Intel 實驗版的效能調校：「看一眼」已達到 Apple 的流暢標準（卡頓預算），收起與展開快了 3.5–5 倍，視窗瀏覽關閉快約 3 倍、開啟省約 15%，但仍未達標，所以 Intel 版繼續標為實驗版；同一批修正也讓 Apple Silicon 的展開從約 40 降到 20–24 ms/s。另外修好視窗瀏覽在「永遠顯示捲動軸」時裁掉文件最後一行的問題。[釋出說明](docs/releases/v1.0.23.md)
 
 接下來的方向是 **WindowShade 2**：讓 Mac 的視窗聽你指揮，也能被手邊的裝置遙控。瀏海的新樣子和新手勢已在 1.0.19 裡；指揮模式、遙控和程式設計工作階段仍在預覽開關後面，設定裡看不到，也不會執行：
 
