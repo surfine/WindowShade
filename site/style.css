@@ -49,7 +49,8 @@
   --wall:radial-gradient(120% 90% at 0% 0%,#233a6b 0%,transparent 58%),radial-gradient(90% 80% at 100% 0%,#4a2a55 0%,transparent 62%),radial-gradient(120% 90% at 70% 110%,#5a3a2a 0%,transparent 62%),#171a24;
   --menubar:rgba(20,22,28,.45)
 }
-:root[data-theme=light]{color-scheme:light}
+:root[data-theme=light],:root:has(> head > meta[name="color-scheme"][content="light"]){color-scheme:light}
+:root:has(> head > meta[name="color-scheme"][content="dark"]){color-scheme:dark}
 
 /* Base */
 *{box-sizing:border-box}
@@ -446,8 +447,13 @@ details>p{font-size:var(--fs-body);line-height:1.85;color:var(--muted);padding-b
 
 /* Entrances: content settles in once, on first view. */
 @media(prefers-reduced-motion:no-preference){
-  .hero-copy>*{animation:arrive .8s var(--ease-out) both}
-  .hero-copy>:nth-child(2){animation-delay:.05s}.hero-copy>:nth-child(3){animation-delay:.1s}.hero-copy>:nth-child(4){animation-delay:.15s}.hero-copy>:nth-child(5){animation-delay:.2s}
+  .hero-copy>*{--stagger:.05s;animation:arrive .8s var(--ease-out) both}
+  @supports (animation-delay:calc(sibling-index() * .05s)){
+    .hero-copy>*{animation-delay:calc((sibling-index() - 1) * var(--stagger))}
+  }
+  @supports not (animation-delay:calc(sibling-index() * .05s)){
+    .hero-copy>:nth-child(2){animation-delay:.05s}.hero-copy>:nth-child(3){animation-delay:.1s}.hero-copy>:nth-child(4){animation-delay:.15s}.hero-copy>:nth-child(5){animation-delay:.2s}
+  }
   .hero-demo{animation:arrive 1s .12s var(--ease-out) both}
   @keyframes arrive{from{opacity:0;transform:translateY(12px)}}
 }
