@@ -49,9 +49,9 @@ SSH_OPTS=(-i "$KEY" -o IdentitiesOnly=yes -o ConnectTimeout=10 -o ServerAliveInt
 rsh() { ssh "${SSH_OPTS[@]}" "$TARGET" "$@"; }
 rcp() { scp -q "${SSH_OPTS[@]}" "$@"; }
 
-rsh true || { echo "NOT RUN: 连不上 $TARGET（机器睡了、或不在同一网段）" >&2; exit 78; }
+rsh true || { echo "NOT RUN: 连不上 ${TARGET}（机器睡了、或不在同一网段）" >&2; exit 78; }
 arch=$(rsh uname -m)
-[ "$arch" = x86_64 ] || { echo "REFUSED: $TARGET 是 $arch，不是 Intel" >&2; exit 3; }
+[ "$arch" = x86_64 ] || { echo "REFUSED: ${TARGET} 是 ${arch}，不是 Intel" >&2; exit 3; }
 
 APP=.build/duo-validation-intel/WindowShade.app
 FIXDIR=.build/glance-tests-intel
@@ -60,7 +60,7 @@ if [ "$BUILD" = 1 ]; then
   echo "==> 编 x86_64 --stage"
   (cd prototype && WINDOWSHADE_ARCH=x86_64 ./build.sh --stage)
 fi
-[ -d "$APP" ] || { echo "找不到 $APP（去掉 --no-build 重跑）" >&2; exit 1; }
+[ -d "$APP" ] || { echo "找不到 ${APP}（去掉 --no-build 重跑）" >&2; exit 1; }
 lipo -archs "$APP/Contents/MacOS/WindowShade" | grep -qx x86_64 || { echo "$APP 不是纯 x86_64" >&2; exit 1; }
 
 echo "==> 编 x86_64 GlanceFixture"
@@ -118,7 +118,7 @@ ledger_flag=(); [ "$LEDGER" = 1 ] || ledger_flag=(--no-ledger)
 status=0
 for r in $(seq 1 "$ROUNDS"); do
   wait_load || exit 78
-  echo "==> hitch 第 $r／$ROUNDS 遍（每类 $HITCH_ROUNDS 次）"
+  echo "==> hitch 第 ${r}／${ROUNDS} 遍（每类 ${HITCH_ROUNDS} 次）"
   # 真机比虚拟机快，但 m3 收起一次要 1–2 秒：每组总时限放到 30 分钟。
   rsh "WSQA_HITCH_ROUNDS=$HITCH_ROUNDS WSQA_TIMEOUT_SCALE=2 WSQA_SUITE_TIMEOUT=1800 bash ~/wsqa-run/run-in-guest.sh hitch" | tee "$OUT/summary-$r.txt" || status=$?
   rcp "$TARGET:wsqa-run/results/hitch.txt" "$OUT/hitch-$r.txt"
