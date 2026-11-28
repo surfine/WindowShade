@@ -177,10 +177,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: release-dsym
-          path: |
-            prototype/dist/WindowShade-v${VERSION}.dSYM.zip
-            prototype/dist/WindowShade-v${VERSION}-intel.dSYM.zip
-          if-no-files-found: ignore
+          path: prototype/dist/*.dSYM.zip
+          if-no-files-found: error
           retention-days: 30
 
       - name: Remove signing keychain
