@@ -26,10 +26,12 @@ GitHub → Settings → Environments → New environment `release`：
 |---|---|
 | `DEVELOPER_ID_P12_BASE64` | Developer ID Application 证书 `.p12` 的 base64（导出时带证书链） |
 | `DEVELOPER_ID_P12_PASSWORD` | `.p12` 的密码 |
-| `NOTARY_KEY_P8_BASE64` | App Store Connect Team API key `.p8` 的 base64 |
-| `NOTARY_KEY_ID` | API key 的 Key ID |
-| `NOTARY_ISSUER_ID` | App Store Connect Team API key 的 Issuer ID；Individual key 留空 |
+| `NOTARY_APPLE_ID` | Apple ID；本仓库是 `xsurfine@gmail.com` |
+| `NOTARY_PASSWORD` | 该 Apple ID 的 App 专用密码（不是登录密码） |
+| `NOTARY_TEAM_ID` | Apple Developer Team ID；本仓库是 `DQ45KFVHJ8` |
 | `SPARKLE_PRIVATE_KEY` | `generate_keys -x` 导出的 EdDSA 私钥文件内容 |
+
+当前仓库使用 Apple ID + App 专用密码公证。三个 `NOTARY_APPLE_ID` / `NOTARY_PASSWORD` / `NOTARY_TEAM_ID` 必须同时存在；只设其中一两个，action 会在导入凭证时报错。**不要**同时设 `NOTARY_KEY_P8_BASE64`，因为 action 会优先走 API key 分支，而没有 Issuer ID 的 Team key 会 401。
 
 Cloudflare 与 Homebrew 只有发布 job 用，放在 **environment secrets**（`release`）：
 
@@ -39,7 +41,7 @@ Cloudflare 与 Homebrew 只有发布 job 用，放在 **environment secrets**（
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
 | `HOMEBREW_TAP_TOKEN` | `surfine/homebrew-tap` 的 fine-grained PAT（Contents: Read and write） |
 
-也支持 Apple ID 回退（不推荐，API key 更稳）：`NOTARY_APPLE_ID`、`NOTARY_PASSWORD`、`NOTARY_TEAM_ID` 三个 repository secrets；不设 `NOTARY_KEY_*` 时 action 会走这条。
+App Store Connect API key 是可选替代路径：设 `NOTARY_KEY_P8_BASE64`、`NOTARY_KEY_ID`，Team key 再设 `NOTARY_ISSUER_ID`。当前仓库没有设置这三个，保持 Apple ID 路径即可。
 
 ### 3. 导出证书与私钥
 
@@ -54,7 +56,7 @@ gh secret set DEVELOPER_ID_P12_PASSWORD
 rm /tmp/developer-id.b64 DeveloperID.p12
 ```
 
-App Store Connect API key：
+App Store Connect API key（可选；当前仓库未使用）：
 
 ```sh
 # App Store Connect → 用户和访问 → 集成 → App Store Connect API → 团队密钥 → 生成
@@ -66,6 +68,8 @@ gh secret set NOTARY_KEY_ID
 gh secret set NOTARY_ISSUER_ID
 rm /tmp/notary-key.b64
 ```
+
+要用这条路径，设置 `NOTARY_KEY_P8_BASE64` 与 `NOTARY_KEY_ID`（Team key 再加 `NOTARY_ISSUER_ID`）；action 会优先走 API key，Apple ID 三个 secret 可以保留作备用。
 
 Sparkle 私钥（钥匙串里的账号是 `windowshade`，不是工具默认的 `ed25519`）：
 
@@ -218,7 +222,7 @@ beta 用户装上看一天。确认没问题再走 stable。
 | 现象 | 先看 |
 |---|---|
 | `security import` 或 codesign 找不到身份 | `.p12` 是否带证书链；`security find-identity -v -p codesigning` 的输出 |
-| notarytool 认证失败 | API key 的 Key ID / Issuer ID 是否成对；`--keychain` 是否指向 build keychain |
+| notarytool 认证失败 | 当前 Apple ID 路径看 `NOTARY_APPLE_ID` / `NOTARY_PASSWORD` / `NOTARY_TEAM_ID` 是否齐全、App 专用密码是否被撤销；改用 API key 时看 Key ID / Issuer ID 是否成对。`--keychain` 是否指向 build keychain |
 | `make-appcast.py` 报 SUPublicEDKey 不匹配 | 导出的 Sparkle 私钥不是 App 里钉住的那把；不要换公钥，换回正确私钥 |
 | release gate 第 3 步 DR 不同 | 证书换了；走“换证书的一版”流程（见 DEVELOPMENT.md） |
 | 线上 appcast 还是旧 build | Cloudflare Pages 部署是否成功；`curl` 加 `-H 'Cache-Control: no-cache'` 再看 |
