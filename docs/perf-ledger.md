@@ -10,6 +10,7 @@
 - Intel 真机用 `scripts/intel-floor.sh user@host`（编 x86_64 包、传过去、跑两遍 hitch 和静置能耗，各记一行）。
 - 2026-11-23 起的 MacBook10,1 行：那台机器开着「减少动态效果」（`com.apple.universalaccess reduceMotion = 1`），收起不播 Metal 卷帘、没有 present-* 两类；探针单窗口 fixture 第 1 轮之后都走最小化（focus handoff 判 stay-minimize）。和 11-22 那两行不是同一条路径，不能直接比。同一次的静置能耗：CPU 中位 0.07%、phys_footprint 29–31 MB。
 - 2026-11-23 的 M5 browser-open 比 11-23 早先那两行高一倍（455–460 vs 196–226 ms/s）：同一台机器，原因未查证，可能是当时桌面上开着的 App 与窗口不同（新尺下 refreshPanel 每次打开 17 次）。比较时只和同一天、同一桌面状态的基线比。
+- **1.0.23（build 20261129.01）没有在 MacBook10,1 或 M5 上重跑。** 下表 2026-11-23 的最后两行（`53c3d5d49`）是同一批 Intel 修正最后一次真机量测，构建号仍是 20261116.01；合入 main 时还带进了 main 上的窗口浏览滚动条修正，所以不能把任何一行当成本版的数字。要记 1.0.23 的帐，用 `scripts/intel-floor.sh user@host`（MacBook）或 `scripts/perf-report.sh --host`（本机）重新跑。
 
 | 日期 | 版本 (build) 提交 | 机器 | 刷新率 | 对照预算 | 各类 ratio/worst |
 | --- | --- | --- | --- | --- | --- |
