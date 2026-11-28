@@ -9,7 +9,7 @@ zip="${1:?用法：check-zip-build.sh <zip> [期望的 CFBundleVersion]}"
 expected="${2:-$(plutil -extract CFBundleVersion raw -o - "$ROOT/prototype/Info.plist")}"
 
 if [ ! -f "$zip" ]; then
-  echo "FAIL 缺少 $zip：还没有打这个包。按 docs/DEVELOPMENT.md 发布流程先公证、再 ditto -c -k --keepParent 打 zip。" >&2
+  echo "FAIL 缺少 ${zip}：还没有打这个包。按 docs/DEVELOPMENT.md 发布流程先公证、再 ditto -c -k --keepParent 打 zip。" >&2
   exit 1
 fi
 actual="$(unzip -p "$zip" 'WindowShade.app/Contents/Info.plist' 2>/dev/null | plutil -extract CFBundleVersion raw -o - - 2>/dev/null)"
@@ -18,8 +18,8 @@ if [ -z "$actual" ]; then
   exit 1
 fi
 if [ "$actual" != "$expected" ]; then
-  echo "FAIL $zip 过期：包里 CFBundleVersion=$actual，源码树 prototype/Info.plist 是 $expected。" >&2
+  echo "FAIL ${zip} 过期：包里 CFBundleVersion=${actual}，源码树 prototype/Info.plist 是 ${expected}。" >&2
   echo "  这个 zip 不是本次 --release 构建的产物。按 docs/DEVELOPMENT.md 发布流程对新构建重新公证、再 ditto -c -k --keepParent 覆盖它。" >&2
   exit 1
 fi
-echo "ok $zip：CFBundleVersion=$actual 与 prototype/Info.plist 一致"
+echo "ok ${zip}：CFBundleVersion=${actual} 与 prototype/Info.plist 一致"

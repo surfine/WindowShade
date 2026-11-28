@@ -200,7 +200,8 @@ elif [ -d "$SPEAKER_MODEL_DIR/SpeakerEmbedding.mlpackage" ]; then
   [ -d "$WORK/SpeakerModel/SpeakerEmbedding.mlmodelc" ] || { echo "ERROR: 没有生成 SpeakerEmbedding.mlmodelc" >&2; exit 1; }
   SPEAKER_MODEL_COMPILED="$WORK/SpeakerModel/SpeakerEmbedding.mlmodelc"
 else
-  echo "==> 说话人模型：没找到 $SPEAKER_MODEL_DIR，跳过（声音比对保持不可用）"
+  # 全角标点紧跟变量名时，bash 3.2 在 UTF-8 locale 下会把标点的首字节算进变量名；必须用 ${...}。
+  echo "==> 说话人模型：没找到 ${SPEAKER_MODEL_DIR}，跳过（声音比对保持不可用）"
 fi
 # 捷径动作（规格 N1）的标题单独一张表：系统在别的进程里按包根的 .lproj 读它（见 App/WindowShadeIntents.swift）。
 xcrun xcstringstool compile Resources/AppIntents.xcstrings -o "$WORK/AppIntentsStrings"

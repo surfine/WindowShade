@@ -7,7 +7,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 APP=${PROBE_APP:-.build/duo-validation/WindowShade.app/Contents/MacOS/WindowShade}
-[ -x "$APP" ] || { echo "FAIL stage-manager-gate: 没有签名构建 $APP。先 cd prototype && ./build.sh --stage" >&2; exit 1; }
+[ -x "$APP" ] || { echo "FAIL stage-manager-gate: 没有签名构建 ${APP}。先 cd prototype && ./build.sh --stage" >&2; exit 1; }
 
 probes=(--fold-desktops --slide-over --slide-over-unminimizable --second-display --second-display-desktops --restore-guard)
 fails=0

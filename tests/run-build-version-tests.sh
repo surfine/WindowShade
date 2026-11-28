@@ -31,7 +31,7 @@ failures=0
 while read -r a b want; do
     got=$(python3 -I scripts/build-version-compare.py "$a" "$b")
     if [ "$got" != "$want" ]; then
-        echo "FAIL: $a vs $b — Sparkle 说 $want，我们算 $got"
+        echo "FAIL: ${a} vs ${b} — Sparkle 说 ${want}，我们算 ${got}"
         failures=$((failures + 1))
     fi
 done < "$work/sparkle.txt"
@@ -45,7 +45,7 @@ fi
 # 取最大值的入口也要和逐项比较一致。
 best=$(python3 -I scripts/build-version-compare.py --max 21 20 20261110.02 20261110.01)
 if [ "$best" != "20261110.02" ]; then
-    echo "FAIL: --max 取到 $best，应为 20261110.02"
+    echo "FAIL: --max 取到 ${best}，应为 20261110.02"
     failures=$((failures + 1))
 fi
 
