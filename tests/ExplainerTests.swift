@@ -28,32 +28,29 @@ struct ExplainerTests {
         print("explainer: all passed")
     }
 
-    // 令牌时长：和稿里脚本算出来的一样（Python 另算：calm 0.460、settle 0.515、pop 0.370、bloom 0.545、flyOut 0.355、expand 0.405）。
+    // 令牌时长：和稿里脚本算出来的一样（2026-11-17 弹簧换官方值后重算：calm 0.675、settle 0.495、pop 0.370、bloom 0.740、flyOut 0.355、expand 0.495）。
     static func tokenDurations() {
-        let expected: [(ExplainerEasing, Double)] = [(.calm, 0.46), (.settle, 0.515), (.pop, 0.37), (.bloom, 0.545),
-                                                     (.flyOut, 0.355), (.expand, 0.405), (.tap, 0.08), (.fade, 0.18), (.none, 0)]
+        let expected: [(ExplainerEasing, Double)] = [(.calm, 0.675), (.settle, 0.495), (.pop, 0.37), (.bloom, 0.74),
+                                                     (.flyOut, 0.355), (.expand, 0.495), (.tap, 0.08), (.fade, 0.18), (.none, 0)]
         for (easing, value) in expected {
             expect(near(easing.duration, value), "\(easing.rawValue) lasts \(value) s (got \(easing.duration))")
         }
         expect(near(ExplainerTiming.loopStart, 0.14) && near(ExplainerTiming.resetCost, 0.32), "loop lead-in 0.14 s, reset 0.32 s")
     }
 
-    // 一轮时长（手算，逐帧：最慢令牌 + 停留）：
-    // dbl：0.14 + 0.46 + 3×0.14 + 0.08 + (0.515+1.0) + 3×0.14 + 0.08 + (0.515+0.5) + (0.46+0.8) = 5.39（稿：一轮 5.4 s）
-    // swipeUp：0.14 + 0.18 + 0.515 + 1.08 + 0 + 0.18 + 0.515 + 0.98 = 3.59
-    // tuck：0.14 + 0.23 + 0.515 + 0.915 + 1.06 + 0 + 0.14 + 0.08 + (0.46+0.8) = 4.34
-    // swipeD：0.14 + 0.18 + 0.515 + 1.18 + 0.32 = 2.335
+    // 一轮时长（手算，逐帧：最慢令牌 + 停留；弹簧换官方值后重算）：
+    // dbl 5.78、swipeUp 3.91、tuck 4.91、swipeD 2.495。
     static func loopTimings() {
         let dbl = ExplainerScenes.doubleClickRoll.timeline
-        expect(near(dbl.loopDuration, 5.39), "double-click loop is 5.39 s (got \(dbl.loopDuration))")
+        expect(near(dbl.loopDuration, 5.78), "double-click loop is 5.78 s (got \(dbl.loopDuration))")
         expect(ExplainerScenes.doubleClickRoll.keyFrameIndex == 5, "double-click key frame is the roll-up (frame 6)")
-        expect(near(dbl.starts[5], 1.10), "roll-up starts at 1.10 s (got \(dbl.starts[5]))")
-        expect(near(ExplainerScenes.swipeUpRoll.timeline.loopDuration, 3.59), "swipe-up loop is 3.59 s")
-        expect(near(ExplainerScenes.tuckIntoNotch.timeline.loopDuration, 4.34), "tuck loop is 4.34 s")
-        expect(near(ExplainerScenes.swipeDownFill.timeline.loopDuration, 2.335), "swipe-down loop with a reset is 2.335 s")
-        // 一行最多 6 轮：双击那段约 32 s，最快的一段（往下滑）约 14 s。都在“不一直演下去”的量级。
+        expect(near(dbl.starts[5], 1.315), "roll-up starts at 1.315 s (got \(dbl.starts[5]))")
+        expect(near(ExplainerScenes.swipeUpRoll.timeline.loopDuration, 3.91), "swipe-up loop is 3.91 s")
+        expect(near(ExplainerScenes.tuckIntoNotch.timeline.loopDuration, 4.91), "tuck loop is 4.91 s")
+        expect(near(ExplainerScenes.swipeDownFill.timeline.loopDuration, 2.495), "swipe-down loop with a reset is 2.495 s")
+        // 一行最多 6 轮：双击那段约 34.7 s，最快的一段（往下滑）约 15 s。都在“不一直演下去”的量级。
         let cap = Double(ExplainerTiming.rowLoopCap)
-        expect(near(cap * dbl.loopDuration, 32.34, 0.01), "six double-click loops stop after 32.3 s")
+        expect(near(cap * dbl.loopDuration, 34.68, 0.01), "six double-click loops stop after 34.7 s")
         let still = ExplainerScenes.still(id: "s", deviceText: nil, initial: [:], description: WSL10n.setting("explainer.dbl.ax", zh: "演示：在标题栏上双击，窗口收成卷帘条；再双击，展开。"))
         expect(still.timeline.loopDuration == 0 && still.isStill, "a still has no loop")
     }
@@ -111,12 +108,12 @@ struct ExplainerTests {
         let cell = ExplainerScenes.windowToCell(id: "leftHalf", keys: (ExplainerKeyCap(symbol: "⌃⌘", caption: "control command"), ExplainerKeyCap(symbol: "←", caption: "")),
                                                 target: ExplainerScenes.leftHalf, description: ExplainerScenes.swipeSideHalf.description)
         expect(cell.keyState[.windowA]?.w == 153 && cell.keyState[.key1]?.keyCap?.symbol == "⌃⌘", "window-to-cell ends on the target frame")
-        // 0.14 + 0.4 + 0.2 + 0.08 + (0.515 + 1.1) + 0.32 = 2.755
-        expect(near(cell.timeline.loopDuration, 2.755), "key press loop is 2.755 s (got \(cell.timeline.loopDuration))")
+        // 0.14 + 0.4 + 0.2 + 0.08 + (0.495 + 1.1) + 0.32 = 2.735
+        expect(near(cell.timeline.loopDuration, 2.735), "key press loop is 2.735 s (got \(cell.timeline.loopDuration))")
         let say = ExplainerScenes.notchSays(id: "say", when: ExplainerScenes.doubleClickRoll.description, line: ExplainerScenes.doubleClickRoll.description,
                                             detail: ExplainerScenes.doubleClickRoll.description, description: ExplainerScenes.doubleClickRoll.description)
-        // 0.14 + 0.6 + (0.545 + 2.6) + (0.46 + 0.8) = 5.145
-        expect(near(say.timeline.loopDuration, 5.145) && say.notchLine != nil && say.device == .text, "notch-says loop is 5.145 s with two lines")
+        // 0.14 + 0.6 + (0.74 + 2.6) + (0.675 + 0.8) = 5.555
+        expect(near(say.timeline.loopDuration, 5.555) && say.notchLine != nil && say.device == .text, "notch-says loop is 5.555 s with two lines")
         expect(ExplainerScenes.dockSwipe.trackpadOnly && !ExplainerScenes.dockHover.trackpadOnly, "only the Dock swipe needs a trackpad")
     }
 

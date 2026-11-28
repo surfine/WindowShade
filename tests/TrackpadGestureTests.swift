@@ -703,19 +703,20 @@ import Foundation
         expect(abs(start.x - 100) <= 1e-6 && abs(start.v - 40) <= 1e-6, "a spring starts where it is put")
       }
 
-      // A size change never bounces past its target.
+      // A size change uses the official (0.4, ζ 0.75) spring: it may overshoot a
+      // few percent, but it never goes back past its start and settles by 0.8s.
       let size = FlickSpring.size
-      var previous = size.state(displacement: 100, velocity: 0, at: 0).x
-      var below = false
+      var minX = 100.0
+      var maxX = 100.0
       var t = 0.0
       while t <= 0.8 {
         let x = size.state(displacement: 100, velocity: 0, at: t).x
-        if x > previous + 1e-9 { below = true }
-        if x < -0.001 { below = true }
-        previous = x
+        minX = min(minX, x)
+        maxX = max(maxX, x)
         t += 0.01
       }
-      expect(!below, "a size change never goes backwards or past the target")
+      expect(minX > -5, "a size change overshoots no more than a few percent")
+      expect(maxX <= 100 + 1e-9, "a size change never goes back past its start")
       expect(abs(size.state(displacement: 100, velocity: 0, at: 0.8).x) < 1, "and it has arrived by 0.8s")
 
       // A fling that would overshoot far is slowed down, but never sent backwards.

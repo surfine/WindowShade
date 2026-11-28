@@ -34,10 +34,10 @@ struct NotchTokenTests {
                  "islandSizing 0.3571428536916519 / 0.7500006097576885")
         t.expect(Motion.Spring.islandHidden.response == 0.3 && Motion.Spring.islandHidden.bounce == 0.2,
                  "islandHidden 0.3 / bounce 0.2")
-        t.expect(Motion.Spring.calm.response == 0.34 && Motion.Spring.calm.bounce == 0, "calm 0.34 / 不回弹")
-        t.expect(Motion.Spring.settle.response == 0.38 && Motion.Spring.settle.bounce == 0, "settle 0.38 / 不回弹")
-        t.expect(Motion.Spring.bloom.response == 0.42 && Motion.Spring.bloom.dampingRatio == 0.84, "bloom 0.42 / 0.84")
-        t.expect(Motion.Spring.expand.response == 0.4 && Motion.Spring.expand.dampingRatio == 0.92, "expand 0.40 / 0.92")
+        t.expect(Motion.Spring.calm.response == 0.5 && Motion.Spring.calm.bounce == 0, "calm 0.5 / 不回弹")
+        t.expect(Motion.Spring.settle.response == 0.4 && Motion.Spring.settle.bounce == 0.25, "settle 0.4 / 0.25")
+        t.expect(Motion.Spring.bloom.response == 0.6 && Motion.Spring.bloom.dampingRatio == 0.75, "bloom 0.6 / 0.75")
+        t.expect(Motion.Spring.expand.response == 0.4 && Motion.Spring.expand.dampingRatio == 0.75, "expand 0.40 / 0.75")
         t.expect(Motion.Spring.pop.response == 0.3 && Motion.Spring.pop.dampingRatio == 0.75, "pop 0.30 / 0.75")
         t.expect(Motion.notchSpring(for: .interaction, reduced: false) != .calm, "认证卡不再用 calm")
 

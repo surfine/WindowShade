@@ -157,8 +157,8 @@ struct NotchMinimalTests {
         t.expect(NotchMinimalPresentation.notchedCoverDiameter == 22 && NotchMinimalPresentation.notchedCoverDiameter < 33.5,
                  "音乐的圆形封面 22，放得进小圆")
 
-        t.section("M13-11", "弹簧：最小形用 calm(0.34/1.0)")
-        t.expect(MotionSpring.calm.response == 0.34 && MotionSpring.calm.dampingRatio == 1, "calm 令牌就是 0.34 / 1.0")
+        t.section("M13-11", "弹簧：最小形用 calm(0.5/1.0)")
+        t.expect(MotionSpring.calm.response == 0.5 && MotionSpring.calm.dampingRatio == 1, "calm 令牌就是 0.5 / 1.0")
 
         t.finish()
     }

@@ -177,6 +177,9 @@ import Cocoa
         expect(NotchCanvasView.contentHasReachedFourTenths(from: chinFrom, to: chinFrom, now: chinFrom), "没有行程就不等")
 
         print("CASE LEASE-H13 | 音量长在同一颗岛上，对方的提示在跑就让位")
+        // 这一段验的是条被顶到头后的 stretch 本身；CI runner 可能开着“减少动态效果”，
+        // 那会让 stretch 直接为 nil。显式关掉，别让机器的设置决定断言。
+        Motion.reducedOverrideForProbe = false
         NotchPanel.foreignHUDOverride = true
         ears.presentLevel(.volume, value: 0.4)
         expect(ears.yieldedHUD && ears.levelForProbe == nil, "侦测到同类提示就让位")
@@ -210,6 +213,7 @@ import Cocoa
         ears.presentLevel(.keyboardLight, value: 0.2)
         expect(ears.levelForProbe?.kind == "键盘灯" && ears.levelEarsForProbe?.symbol == "light.min", "键盘灯也是这两耳")
         NotchPanel.foreignHUDOverride = nil
+        Motion.reducedOverrideForProbe = nil
 
         print("CASE LEASE-H14 | 退场字先淡，展开保留两耳锚点")
         expect(NotchCanvasView.shouldExitContentFirst(

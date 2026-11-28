@@ -156,7 +156,7 @@ struct MotionSpring: Equatable {
     /// 没有动量的变化：指针停上来、收回、换状态。
     /// 2026-11-17 换官方值：27.3 `CampoUIInternal` 的 `(0.5, ζ 1.0)`（系统表面最常用的一组）。
     static let calm = MotionSpring(response: 0.5, dampingRatio: 1, bounce: 0)
-    /// 尺寸变化；截图飞进刘海（终点是个口子，不回弹）。
+    /// 尺寸变化；截图飞进刘海（终点是个口子，过冲被刘海挡住，看起来不回弹）。
     /// 2026-11-17 换官方值：27.3 `CampoUIInternal` 的 `(0.4, ζ 0.75)`，和系统的尺寸动画同一条。
     static let settle = MotionSpring(response: 0.4, dampingRatio: 0.75, bounce: 0.25)
     /// 展开一排。2026-11-17 换官方值：`(0.4, ζ 0.75)`，和 `settle` 同参数、语义不同（一个是尺寸、一个是展开）。

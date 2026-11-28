@@ -609,7 +609,7 @@ final class NotchCanvasView: NSView {
         return minimumViews.first { $0.frame.contains(point) }
     }
 
-    /// 最小形的出现、挪位、退场。弹簧用 `calm`（0.34 / 1.0）；减少动态效果时不挪位置，只淡。
+    /// 最小形的出现、挪位、退场。弹簧用 `calm`（0.5 / 1.0）；减少动态效果时不挪位置，只淡。
     /// pendingShift：和 performMorph 同一个理由——这一拍搬过面板时，呈现层还停在搬之前的画布坐标。
     private func placeMinimum(_ shapes: [NotchMinimumShape], island: NSRect, pendingShift: CGVector) {
         guard !shapes.isEmpty || !minimumViews.isEmpty else { return }
