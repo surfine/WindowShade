@@ -74,7 +74,9 @@ GLASS_DEFINE=()
 if [ -f "$(xcrun --show-sdk-path --sdk macosx)/System/Library/Frameworks/AppKit.framework/Headers/NSGlassEffectView.h" ]; then
   GLASS_DEFINE=(-DWINDOWSHADE_SDK_HAS_GLASS)
 fi
-swiftc -module-cache-path "$(pwd)/.build/module-cache" -whole-module-optimization -target "$(uname -m)-apple-macosx15.0" ${GLASS_DEFINE[@]+"${GLASS_DEFINE[@]}"} \
+# 测试不需要发布级优化；-Onone 让 3 核 CI runner 编译快很多，也避开 WMO 在慢机器上
+# 编译阶段卡住。发布参数的 WMO 由 build.sh --check 与发布关负责。
+swiftc -module-cache-path "$(pwd)/.build/module-cache" -Onone -target "$(uname -m)-apple-macosx15.0" ${GLASS_DEFINE[@]+"${GLASS_DEFINE[@]}"} \
   -I "$NATIVE_DIR" "$NATIVE_DIR/WS2Child.o" \
   -I prototype/Vendor/PLCrashReporter/include prototype/Vendor/PLCrashReporter/libCrashReporter-MacOSX-Static.a -Xlinker -lc++ -Xlinker -lz \
   "${SOURCES[@]}" ${TEST_SOURCE[@]+"${TEST_SOURCE[@]}"} \
@@ -89,16 +91,24 @@ if [ "$TEST_NAME" = InterfaceLanguageSwitchTests ] || [ "$TEST_NAME" = all ]; th
   rm -rf "$STRINGS"
   xcrun xcstringstool compile prototype/Resources/Localizable.xcstrings -o "$STRINGS"
 fi
+# 单个套件最多跑 10 分钟（WINDOWSHADE_APPKIT_SUITE_TIMEOUT 可改）。CI 上万一有套件挂住，
+# 日志里能看到停在哪个名字，不用等 gate 的 30 分钟整段超时。
+run_case() {
+  local name="$1"; shift
+  local seconds="${WINDOWSHADE_APPKIT_SUITE_TIMEOUT:-600}"
+  echo "==> ${name}（上限 ${seconds}s）"
+  perl -e 'alarm shift; exec @ARGV' "$seconds" "$@"
+}
 if [ "$TEST_NAME" = all ]; then
   for name in "${TESTS[@]}"; do
     if [ "$name" = InterfaceLanguageSwitchTests ]; then
-      ".build/appkit-tests/$TEST_NAME" "$name" "$STRINGS/en.lproj"
+      run_case "$name" ".build/appkit-tests/$TEST_NAME" "$name" "$STRINGS/en.lproj"
     else
-      ".build/appkit-tests/$TEST_NAME" "$name"
+      run_case "$name" ".build/appkit-tests/$TEST_NAME" "$name"
     fi
   done
 elif [ "$TEST_NAME" = InterfaceLanguageSwitchTests ]; then
-  ".build/appkit-tests/$TEST_NAME" "$STRINGS/en.lproj"
+  run_case "$TEST_NAME" ".build/appkit-tests/$TEST_NAME" "$STRINGS/en.lproj"
 else
-  ".build/appkit-tests/$TEST_NAME"
+  run_case "$TEST_NAME" ".build/appkit-tests/$TEST_NAME"
 fi
