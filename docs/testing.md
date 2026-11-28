@@ -32,7 +32,7 @@ L0、L1、L2 的预算是在 Apple M5（10 核）上实测的：机器安静时 
 | `unit (1/3)`…`unit (3/3)` | L1 | `scripts/local-gate.sh unit --jobs 2 --shard N/3`，三片各占一台 runner |
 | `appkit` | L2 | 先生成 `Duo.metallib`，再跑 `scripts/local-gate.sh appkit` |
 
-`build` 用 `xcode-27`（Xcode 27／Swift 6.4，与本机一致）；`unit`／`appkit` 用 `macos-26`（成熟镜像容量更稳，测试是源码级行为，AppKit 在 macOS 26 上也是支持的系统）。镜像没有预装 `rg`，由 `.github/actions/setup-macos` 装上。
+`build`、`unit`、`appkit` 都用 `xcode-27`（Xcode 27／Swift 6.4，与本机一致）。试过把测试放到 `macos-26`：Swift 6.3.3 会在复杂表达式上类型检查超时，也有 `private` 初始化器的存取差异；测试不能跨编译器版本。镜像没有预装 `rg`，由 `.github/actions/setup-macos` 装上。
 任一项失败时，`.build/gate/` 会作为 artifact 保留 7 天，含 `summary.json` 和每项日志。
 
 只改文档、官网或素材不会触发这些 job；`.github/workflows/docs.yml` 在 Ubuntu 上跑 README 状态行与本地链接。

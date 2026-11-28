@@ -9,10 +9,9 @@
 # 只改文档／官网／素材时由 docs.yml 接手，不占 macOS runner。
 # L3/L4/L5（真机探针、虚拟机、签名发布）仍在本地，见 docs/testing.md。
 #
-# 编译 job 用 xcode-27：镜像默认 Xcode 27.1，另装了 27.2；本机也是 27.2 / Swift 6.4。
-# 选到最新的 Xcode 后两边编译器一致，避免把版本差异当成回归。
-# 测试 job（unit/appkit）用 macos-26：成熟镜像容量更稳，测试是源码级行为，
-# 不需要和本机编译器逐字一致；AppKit 在 macOS 26 上也是支持的系统。
+# 编译与测试都用 xcode-27：本机也是 Xcode 27.2 / Swift 6.4。
+# 试过把测试放到 macos-26：Swift 6.3.3 会在复杂表达式上类型检查超时，
+# 也有一批 private 初始化器的存取差异；测试不能跨编译器版本，所以跟编译用同一个镜像。
 # 镜像没有预装 ripgrep，测试层由 .github/actions/setup-macos 装上。
 name: ci
 
@@ -71,7 +70,7 @@ jobs:
 
   unit:
     name: unit (${{ matrix.shard }}/3)
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -95,7 +94,7 @@ jobs:
 
   appkit:
     name: appkit
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
