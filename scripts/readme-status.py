@@ -17,12 +17,17 @@ import email.utils
 import pathlib
 import re
 import sys
+from datetime import timezone
+from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APPCAST = ROOT / "site" / "public" / "appcast.xml"
 START = "<!-- status:start -->"
 END = "<!-- status:end -->"
 RELEASE_URL = "https://github.com/surfine/WindowShade/releases/tag/v{version}"
+# 发布日按台北时间算：appcast 的 pubDate 是 UTC，凌晨发布时 UTC 还停在前一天，
+# 而 GitHub runner 的本地时区也是 UTC，所以固定用专案时区，不靠机器设置。
+RELEASE_TZ = ZoneInfo("Asia/Taipei")
 
 # README file -> (status prefix, release-notes label)
 LABELS = {
@@ -47,6 +52,9 @@ def first_item(text: str) -> tuple[str, str, str, str]:
     version = tag("sparkle:shortVersionString")
     build = tag("sparkle:version")
     published = email.utils.parsedate_to_datetime(tag("pubDate"))
+    if published.tzinfo is None:
+        published = published.replace(tzinfo=timezone.utc)
+    published = published.astimezone(RELEASE_TZ)
     # The item's own <link> is the release page: a rebuilt package can ship under its
     # own tag, which the version string alone cannot tell.
     link = re.search(r"<link>(.*?)</link>", block, re.S)

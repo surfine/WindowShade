@@ -11,7 +11,7 @@ A free, open-source window utility for Mac.
 
 <!-- status:start -->
 
-**Current release: 1.0.23** · build 20261129.01 · 2026-11-28 · [Release notes](https://github.com/surfine/WindowShade/releases/tag/v1.0.23)
+**Current release: 1.0.23** · build 20261129.01 · 2026-11-29 · [Release notes](https://github.com/surfine/WindowShade/releases/tag/v1.0.23)
 
 <!-- status:end -->
 
