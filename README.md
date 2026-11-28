@@ -59,13 +59,18 @@ Get the latest DMG from [Releases](https://github.com/surfine/WindowShade/releas
 
 **Roll up.** Double-click a title bar or press `⌃⌘C` and the window rolls up into a thin bar; double-click the bar to unroll it. The bar can keep the window’s own look, or use one consistent title bar. While a bar is in front, `⌘W`, `⌘M`, `⌘H`, `⌘Q` and `⌘N` go to the window and app behind it; `⌘Q` puts the window back down first, so any “save changes?” question is where you can see it.
 
-**Title-bar gestures.** Put the pointer on a title bar and swipe with two fingers: push up to roll up, pull down to fill the screen between the menu bar and the Dock, push up again to put it back. Nothing happens until you let go, so pulling back halfway undoes it, and a panel styled like the system volume indicator says what letting go will do. Swipe sideways for half the screen; keep swiping the same way for two thirds, then one third, and once more moves the window to the display on that side. Turn down or up after a sideways swipe to take that corner. Spreading two fingers also fills the screen, and pinching undoes the last placement. Drag a title bar, throw it and let go, and the window glides the way you threw it — up rolls up, down fills, the sides walk the same steps, and a throw aimed at a corner takes it. With an ordinary mouse, three notches of the wheel on a title bar count as one swipe; Magic Mouse support is still being checked on real hardware. Details are in the [gesture notes](docs/gestures.md).
+**Title-bar gestures.** Put the pointer on a title bar and swipe with two fingers:
+- Push up to roll up, pull down to fill the screen between the menu bar and the Dock, and push up again to restore. Nothing happens until you let go, so pulling back halfway cancels it; an indicator styled like the system volume HUD shows what letting go will do.
+- Swipe sideways for half the screen; keep swiping the same way for two thirds, then one third, and once more to move to the adjacent display. Turn down or up after a sideways swipe to take that corner. Spread two fingers to fill the screen, and pinch to undo the last placement.
+- Drag a title bar, flick it and let go to send the window that way: up rolls up, down fills, sideways walks the same steps, and a flick toward a corner takes it. With an ordinary mouse, three wheel notches on a title bar count as one swipe; Magic Mouse support is still being checked on real hardware. Details are in the [gesture notes](docs/gestures.md).
 
 **Glance.** Rest the pointer on the bar and a card drops down beneath it, showing the window's content at its own size; move away and it rolls back up. Click the card to unroll the window for real; on a Force Touch trackpad, pressing firmly on the bar also glances, and letting go puts it away. The bar stays put and the card hangs just below it, so it reads as a preview, not the window itself. A glance never switches the app you’re in and never moves a window. A window that was minimized when it rolled up can’t be shown live, so you see how it looked then, and the corner says so. Details are in the [glance notes](docs/glance.md).
 
 **Carry and pin.** Press `⌃⌘G` to carry the current window to every desktop: it stays where it is, and its bar appears in the top-right corner of your other desktops. Rest on the bar for a live picture — if the window is hidden or minimized, a labelled snapshot appears instead — and click it to go there; press `⌃⌘G` again to put it down. Press `⌃⌘P` to pin a window, so it stays uncovered while you switch to anything else; the menu bar lists every pinned window and can unpin them all at once.
 
-**Window browsing.** Rest the pointer on an app’s icon in the Dock and every window that app has open is listed, each with a picture and a title. The panel is for looking: a window changes only when you press a button on its card; Space gives a large preview without bringing the window forward; placement shows where the window will go and moves it only when you agree, and you can undo afterwards. You can also open it from Choose window… in the menu bar, or with a hot key you set — the Dock entry is on by default and can be switched off in Settings. The panel is temporary: it does not replace the Dock or take over Command-Tab. Details are in the [window browsing notes](docs/window-browser.md).
+**Window browsing.** Rest the pointer on an app’s icon in the Dock to list every window that app has open, each with a picture and a title. The panel is for looking: a window changes only when you press a button on its card, and Space gives a large preview without bringing the window forward. Placement previews where the window will go and moves it only when you agree, and you can undo afterwards.
+
+You can also open it from Choose window… in the menu bar, or with a hot key you set (the Dock entry is on by default and can be switched off in Settings). The panel is temporary: it does not replace the Dock or take over Command-Tab. Details are in the [window browsing notes](docs/window-browser.md).
 
 **Launchpad.** Record a shortcut (for example `⌃⌘L`) to open the Home grid: every app, with the App Library on the last page. Drag an icon to a screen edge for Slide Over, with a split handle. It opens even when the notch is off. Details are in the [Launchpad notes](docs/launchpad.md).
 
@@ -104,7 +109,9 @@ Double-click a title bar to roll up; double-click the bar to unroll.
 
 ## Your windows stay on your Mac
 
-WindowShade asks for two permissions: one required, one optional. **Accessibility** (required; called Device Control and Data Access in System Settings from macOS 27): finding, moving and restoring windows. **Screen Recording** (optional): turn it on to see live window pictures in Glance, in window browsing and in pinned previews; leave it off and WindowShade still works, with previews showing icons and titles instead. “Screen Recording” is just the name the system gives that permission — everything is processed on your Mac and nothing is uploaded. If the app ever quits unexpectedly, your windows go back to how they were. WindowShade collects no usage data and does no analytics or reporting; checking for updates goes online. Everything it reads is listed under Privacy in Settings and on the [privacy page](https://windowshade.aaronlau.me/privacy/).
+WindowShade asks for two permissions: one required, one optional. **Accessibility** (required; called Device Control and Data Access in System Settings from macOS 27) lets it find, move and restore windows. **Screen Recording** (optional) lets you see live window pictures in Glance, window browsing and pinned previews; leave it off and WindowShade still works, showing icons and titles instead. “Screen Recording” is just the system name for that permission; everything stays on your Mac and nothing is uploaded.
+
+If the app ever quits unexpectedly, your windows go back to how they were. WindowShade collects no usage data and does no analytics or reporting; checking for updates is the only time it goes online. Everything it reads is listed under Privacy in Settings and on the [privacy page](https://windowshade.aaronlau.me/privacy/).
 
 Regular windows all roll up. Stickies rolls up in its own system way; apps like Adobe’s that draw their own title bars are handled separately. Full screen, Split View, Stage Manager and multiple displays still have a few gaps — try it once with the apps you use. If something goes wrong, please [report it](https://github.com/surfine/WindowShade/issues) with your macOS version, the app, and the steps.
 
@@ -125,12 +132,12 @@ WindowShade changes one system setting: the Dock’s minimize effect. When it ne
 
 The current download is **1.0.21**. Everything described above is in it; this version adds an experimental Intel package and aligns the notch’s transition springs and empty expanded width with the macOS 27.3 system island. The Intel package has not been tried on a real Intel Mac. [Release notes](docs/releases/v1.0.21.md)
 
-What comes next is **WindowShade 2**: your Mac’s windows taking direction, and answering to the devices at hand. The notch's new look and gestures ship in 1.0.19; the conductor, remote and coding sessions remain behind a preview switch — not shown in Settings and not running:
+What comes next is **WindowShade 2**: your Mac’s windows taking direction, and answering to the devices at hand. The notch’s new look and gestures ship in 1.0.19; the conductor, remote and coding sessions remain behind a preview switch, not shown in Settings and not running:
 
-- **Conductor mode and coding sessions** — the state and approvals of several coding sessions in one place.
-- **Remote control** — drive this Mac from an iPhone or similar device, including mute control.
-- **CarPlay reception** — put the iPhone’s picture on the whole screen.
-- **Mouse and trackpad** — finer settings such as side buttons.
+- **Conductor mode and coding sessions**: the state and approvals of several coding sessions in one place.
+- **Remote control**: drive this Mac from an iPhone or similar device, including mute control.
+- **CarPlay reception**: put the iPhone’s picture on the whole screen.
+- **Mouse and trackpad**: finer settings such as side buttons.
 
 A few more are still experimental or device-limited: face scanning, presence locking, remote control and CarPlay. None of this claims macOS face unlock or complete CarPlay reception.
 
