@@ -1,4 +1,6 @@
 .DS_Store
+# DMG 安装窗口的 Finder 排版模板；docs/DEVELOPMENT.md 要求它随仓库走。
+!assets/dmg/DS_Store
 .build/
 .swift-module-cache/
 .claude/

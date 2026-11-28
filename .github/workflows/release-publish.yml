@@ -199,6 +199,9 @@ jobs:
               --title "WindowShade v${VERSION}" \
               --notes-file "docs/releases/v${VERSION}.md"
           fi
+          # 重试时也把标题/说明对齐到 main 上的发布说明。
+          gh release edit "$TAG" --title "WindowShade v${VERSION}" \
+            --notes-file "docs/releases/v${VERSION}.md"
 
       - name: Commit appcast and README status
         if: ${{ !inputs.dry_run }}

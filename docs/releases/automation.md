@@ -119,6 +119,8 @@ gh secret list --env release
 
   Intel 版默认在这段前面加“Intel 实验版 X：”；要单独写就用 `### Intel 摘要（appcast 用）`。
 - 更新 `CHANGELOG.md`、站点文案、README 里需要人工改的部分。
+- DMG 的 Finder 排版模板 `assets/dmg/DS_Store` 不在仓库时，候选 DMG 仍可用，只是图标不排版；发版前在能开 Finder 的 Mac 上跑一次
+  `bash scripts/make-dmg.sh --capture-template`，把 `assets/dmg/DS_Store` 提交（`.gitignore` 已留例外）。
 - `bash scripts/check-release-version.sh` 必须 PASS。
 - 跑 `scripts/local-gate.sh check`，以及这次改动相关的 unit/AppKit。
 
@@ -158,11 +160,11 @@ gh run watch <run-id>
 成功的 run 有两个 artifact：
 
 - `release-artifacts`：两个 zip、DMG、各自的 `.sha256`、候选 appcast、发布关日志、发布说明。
-- `release-dsym`：两个架构的 dSYM zip（**不上传 Release**，留作崩溃符号化）。
+- `release-dsym`：两个架构的 dSYM zip（**不上传 Release**）。artifact 只保留 30 天，**发布后要下载到长期存档**（和 zip 一起）；GitHub artifact 不是永久存档，丢了就还原不了那一版的崩溃。
 
 候选 job 会在需要时安装 Rosetta（`sudo softwareupdate --install-rosetta`），供 Intel 包的 `--self-check` 与发布关使用。
 
-失败时先看 `release-artifacts` 里的 `release-gate-*.log`。基础设施问题可以用 `workflow_dispatch` 对同一个 tag 重跑；源码要改就升 build/版本、打新 tag，**不要移动旧 tag**。
+失败时先看 `release-artifacts` 里的 `release-gate-*.log`。基础设施问题可以用 `workflow_dispatch` 对同一个 tag 重跑；源码要改就升 build/版本、打新 tag，**不要移动旧 tag**。候选产物只保留 30 天，发布要在这个窗口内完成，否则重跑一次 candidate。
 
 ### 5. dry-run
 

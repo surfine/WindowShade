@@ -26,3 +26,6 @@ tiffutil -cathidpicheck background.png background@2x.png -out background.tiff
 - 图标上沿 y = 136，卷帘那一截（0 到 131）只在图标上方。
 - 卷宗图标 `.VolumeIcon.icns` = `assets/app-icon/WindowShade.icns`，`SetFile -a C`。
 - 窗口打开在屏幕中间偏上。
+
+排版模板是 `assets/dmg/DS_Store`，根 `.gitignore` 已为它留了 `!assets/dmg/DS_Store` 例外。在能开 Finder 的 Mac 上跑一次
+`bash scripts/make-dmg.sh --capture-template`，再把 `assets/dmg/DS_Store` 提交；没有模板时 CI 仍能出可用的 DMG，只是图标不排版。
