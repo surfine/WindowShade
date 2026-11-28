@@ -28,7 +28,7 @@ GitHub → Settings → Environments → New environment `release`：
 | `DEVELOPER_ID_P12_PASSWORD` | `.p12` 的密码 |
 | `NOTARY_KEY_P8_BASE64` | App Store Connect Team API key `.p8` 的 base64 |
 | `NOTARY_KEY_ID` | API key 的 Key ID |
-| `NOTARY_ISSUER_ID` | API key 的 Issuer ID |
+| `NOTARY_ISSUER_ID` | App Store Connect Team API key 的 Issuer ID；Individual key 留空 |
 | `SPARKLE_PRIVATE_KEY` | `generate_keys -x` 导出的 EdDSA 私钥文件内容 |
 
 Cloudflare 与 Homebrew 只有发布 job 用，放在 **environment secrets**（`release`）：
@@ -58,24 +58,25 @@ App Store Connect API key：
 
 ```sh
 # App Store Connect → 用户和访问 → 集成 → App Store Connect API → 团队密钥 → 生成
-# 只给一次下载机会；Team key 的 Issuer ID 在同一页
+# 只给一次下载机会；Team key 的 Issuer ID 在同一页，Individual key 没有 issuer
 base64 -i AuthKey_XXXXXXXXXX.p8 > /tmp/notary-key.b64
 gh secret set NOTARY_KEY_P8_BASE64 < /tmp/notary-key.b64
 gh secret set NOTARY_KEY_ID
+# Team key 才需要；Individual key 跳过这一行
 gh secret set NOTARY_ISSUER_ID
 rm /tmp/notary-key.b64
 ```
 
-Sparkle 私钥：
+Sparkle 私钥（钥匙串里的账号是 `windowshade`，不是工具默认的 `ed25519`）：
 
 ```sh
 SPARKLE="$(scripts/fetch-sparkle.sh)"
-"$SPARKLE/bin/generate_keys" -x /tmp/windowshade-sparkle.key
+"$SPARKLE/bin/generate_keys" --account windowshade -x /tmp/windowshade-sparkle.key
 gh secret set SPARKLE_PRIVATE_KEY < /tmp/windowshade-sparkle.key
 rm /tmp/windowshade-sparkle.key
 
 # 必须和 App 里钉住的公钥成对；make-appcast.py 也会硬核对
-"$SPARKLE/bin/generate_keys" -p
+"$SPARKLE/bin/generate_keys" --account windowshade -p
 # 输出应等于 prototype/Info.plist 的 SUPublicEDKey
 ```
 
