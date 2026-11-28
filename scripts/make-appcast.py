@@ -66,21 +66,40 @@ def read_key(path: str | None) -> bytes:
 
 
 def verify_key(key: bytes, expected_public: str) -> None:
-    """私钥必须与 App 里钉住的 SUPublicEDKey 成对；不然用户会拒绝整份清单。"""
-    try:
-        from cryptography.hazmat.primitives import serialization
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    except ImportError:
-        fail("需要 Python 的 cryptography 才能核对 SUPublicEDKey；发布 venv 里安装它。")
+    """私钥必须与 App 里钉住的 SUPublicEDKey 成对；不然用户会拒绝整份清单。
+
+    用 openssl 从 32 字节种子导出公钥，避免在 CI 里为 cryptography 装 Rust 轮子。
+    """
     try:
         raw = base64.b64decode(b"".join(key.split()), validate=True)
     except Exception:
         fail("Sparkle 私钥不是 base64。")
     if len(raw) != 32:
         fail(f"Sparkle 私钥应是 32 字节种子的 base64，实际 {len(raw)} 字节。")
-    public = Ed25519PrivateKey.from_private_bytes(raw).public_key().public_bytes(
-        serialization.Encoding.Raw, serialization.PublicFormat.Raw
-    )
+    # Ed25519 私钥的 PKCS#8 DER 前缀 + 32 字节种子；公钥 SPKI DER 的最后 32 字节是公钥。
+    prefix = bytes.fromhex("302e020100300506032b657004220420")
+    with tempfile.TemporaryDirectory() as work:
+        der = pathlib.Path(work) / "sparkle-key.der"
+        pub = pathlib.Path(work) / "sparkle-pub.der"
+        der.write_bytes(prefix + raw)
+        try:
+            result = subprocess.run(
+                ["openssl", "pkey", "-inform", "DER", "-in", str(der),
+                 "-pubout", "-outform", "DER", "-out", str(pub)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as error:
+            fail(f"找不到 openssl 或无法执行：{error}")
+        if result.returncode != 0:
+            fail(
+                "openssl 无法从 Sparkle 私钥导出公钥："
+                f"{result.stderr.decode(errors='replace').strip()}；需要支持 Ed25519 的 OpenSSL 3+。"
+            )
+        spki = pub.read_bytes()
+        if len(spki) != 44:
+            fail(f"openssl 输出的 Ed25519 公钥长度不对：{len(spki)} 字节")
+        public = spki[-32:]
     got = base64.b64encode(public).decode()
     if expected_public and got != expected_public:
         fail(

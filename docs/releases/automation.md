@@ -100,7 +100,7 @@ gh secret list --env release
 
 ### 4. 确认 tools
 
-`release-candidate` 会跑 `scripts/fetch-sparkle.sh` 下载固定版本 2.10.0 并核对 SHA-256；`release-publish` 用同一个工具签 appcast。两个 workflow 都装 `jsonschema` 与 `cryptography` 的门禁 venv。
+`release-candidate` 会跑 `scripts/fetch-sparkle.sh` 下载固定版本 2.10.0 并核对 SHA-256；`release-publish` 用同一个工具签 appcast。两个 workflow 都装 `jsonschema` 的门禁 venv；Sparkle 公钥核对用系统 `openssl`，不额外装 Python 包。
 
 ## 发布一版
 

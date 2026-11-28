@@ -31,7 +31,7 @@ runs:
         if ! command -v rg >/dev/null 2>&1; then
           HOMEBREW_NO_AUTO_UPDATE=1 brew install ripgrep
         fi
-        # tests/run-part6-wire-tests.sh 要 jsonschema；发布清单核对 Sparkle 公钥要 cryptography。
-        # Homebrew 的 Python 受 PEP 668 保护，按 docs/DEVELOPMENT.md 建门禁 venv。
+        # tests/run-part6-wire-tests.sh 要 jsonschema。Homebrew 的 Python 受 PEP 668 保护，
+        # 按 docs/DEVELOPMENT.md 建门禁 venv；发布脚本核对 Sparkle 公钥用系统 openssl，不装 cryptography。
         python3 -m venv .build/gate-venv
-        .build/gate-venv/bin/python -m pip install --quiet --disable-pip-version-check jsonschema cryptography
+        .build/gate-venv/bin/python -m pip install --quiet --disable-pip-version-check jsonschema
