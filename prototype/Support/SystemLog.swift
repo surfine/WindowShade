@@ -15,4 +15,7 @@ enum SystemLog {
     /// 收起：从开始到收尾（成功或放弃）；窗口浏览：从输入到达到面板关上，中间每个阶段一个事件。
     static let foldSignposter = OSSignposter(subsystem: subsystem, category: "fold")
     static let windowBrowserSignposter = OSSignposter(subsystem: subsystem, category: "window-browser")
+    /// 性能计划第 0 阶段第 4 条：看一眼的 prepare／show／hide／finish 各是一段主线程区间，
+    /// 收起的每个安装步骤（foldPhase）是 fold 类目下的 `phase` 区间，展开的同步部分是 `unfold` 区间。
+    static let glanceSignposter = OSSignposter(subsystem: subsystem, category: "glance")
 }

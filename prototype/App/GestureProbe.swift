@@ -1992,6 +1992,9 @@ extension GlanceProbe {
     notch.syncWatchersForProbe()
     let watching = notch.isWatchingTitle(id)
     try await Task.sleep(for: .milliseconds(2200), clock: .suspending)
+    // 标题通知的 AX 注册在后台发出（性能计划第二轮）：2 秒后要已经真的注册上。
+    let registered = notch.isTitleWatchRegistered(id)
+    print("\(registered ? "PASS" : "FAIL") notch: the tucked window's title notification is registered with the app (off the main thread)")
     let before = notch.panelFrame ?? .zero
     notch.simulateTitleChange(id, title: "Build Succeeded")
     try await Task.sleep(for: .milliseconds(700), clock: .suspending)

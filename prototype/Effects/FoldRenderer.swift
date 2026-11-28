@@ -94,6 +94,8 @@ import MetalKit
   private var gpuTimes: [Double] = []
   private var intervals: [Double] = []
   private var lastPresentedTime: CFTimeInterval?
+  /// 呈现侧卡顿尺用：上一次编码时的动画进度（只在探针记录时更新）。
+  private var lastEncodedProgress: Float?
   private var measuredFrame: UInt64?
   private(set) var presentedCount = 0
   private(set) var skippedBusy = 0
@@ -499,11 +501,17 @@ import MetalKit
                               readback: readback)
     let space = colorSpace
     let size = (drawable.texture.width, drawable.texture.height)
+    // 呈现侧卡顿尺只算看得见的帧：面板还透明（alpha 0，EffectSession 等 GPU 就绪）时编码的帧不算。
+    let visibleAtEncode = PresentTimeline.isRecording
+      && view.window.map { $0.isVisible && $0.alphaValue > 0 } == true
+    let movingAtEncode = visibleAtEncode && lastEncodedProgress != parameters.progress
+    if PresentTimeline.isRecording { lastEncodedProgress = parameters.progress }
     // Presentation time is separate from GPU completion, and counted once per fresh captured frame.
     drawable.addPresentedHandler { [weak self] presented in
       let time = presented.presentedTime
       DispatchQueue.main.async { [weak self] in
         guard let self, epoch.accepts(token), !cleared, time > 0 else { return }
+        if visibleAtEncode { PresentTimeline.record(time, moving: movingAtEncode) }
         presentedCount += 1
         if let previous = lastPresentedTime, time > previous {
           append(time - previous, to: &intervals)

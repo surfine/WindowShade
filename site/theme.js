@@ -2,20 +2,46 @@
 // header hairline that appears once content scrolls under it. Kept apart from app.js so pages
 // without the product demos (privacy, 404, the history essay) do not load them.
 (() => {
+  const STORAGE_KEY = 'windowshade-theme';
   const root = document.documentElement;
+  const meta = document.querySelector('meta[name="color-scheme"]');
   // Follow the system unless the reader picked one.
   const darkPreference = matchMedia('(prefers-color-scheme: dark)');
-  let manualTheme = null;
-  try { manualTheme = localStorage.getItem('windowshade-theme'); } catch {}
-  if (manualTheme === 'light' || manualTheme === 'dark') root.dataset.theme = manualTheme;
+  const readStored = () => {
+    try {
+      const value = localStorage.getItem(STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch { return null; }
+  };
+  const applyScheme = (scheme) => {
+    if (scheme === 'light' || scheme === 'dark') {
+      root.dataset.theme = scheme;
+      if (meta) meta.content = scheme;
+    } else {
+      delete root.dataset.theme;
+      if (meta) meta.content = 'light dark';
+    }
+  };
+  applyScheme(readStored());
   const button = document.querySelector('.theme');
   const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkPreference.matches);
   const syncTheme = () => button?.setAttribute('aria-pressed', String(isDark()));
   syncTheme();
   darkPreference.addEventListener('change', syncTheme);
+  addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    applyScheme(readStored());
+    syncTheme();
+  });
   button?.addEventListener('click', () => {
-    root.dataset.theme = isDark() ? 'light' : 'dark';
-    try { localStorage.setItem('windowshade-theme', root.dataset.theme); } catch {}
+    const target = isDark() ? 'light' : 'dark';
+    const system = darkPreference.matches ? 'dark' : 'light';
+    const next = target === system ? null : target;
+    try {
+      if (next) localStorage.setItem(STORAGE_KEY, next);
+      else localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+    applyScheme(next);
     syncTheme();
   });
 

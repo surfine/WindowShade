@@ -120,9 +120,9 @@ extension AppDelegate {
         FoldVerifier(
             schedule: { delay, action in DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: action) },
             isCurrent: { [weak self] in self?.foldCallbackIsCurrent(expected, maximumAge: maxAge) == true },
-            observation: { [weak self] in
-                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { return .unknown }
-                return self.observeFoldHide(state.hide, win: state.element, pid: state.pid, id: id)
+            asyncObservation: { [weak self] done in
+                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { done(.unknown); return }
+                self.observeFoldHideOffMain(state.hide, win: state.element, pid: state.pid, id: id, completion: done)
             },
             salvage: { [weak self] in
                 guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id],
@@ -135,9 +135,9 @@ extension AppDelegate {
                 setAXMinimized(state.element, true)
                 return true
             },
-            salvagedObservation: { [weak self] in
-                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { return .unknown }
-                return self.observeFoldHide(.minimized, win: state.element, pid: state.pid, id: id)
+            asyncSalvagedObservation: { [weak self] done in
+                guard let self, self.foldCallbackIsCurrent(expected, maximumAge: maxAge), let state = self.shaded[id] else { done(.unknown); return }
+                self.observeFoldHideOffMain(.minimized, win: state.element, pid: state.pid, id: id, completion: done)
             },
             lateObservationWindow: late,
             onExpired: { [weak self] in
@@ -343,11 +343,19 @@ extension AppDelegate {
             } else {
                 runningApp(pid: pid)?.unhide()
             }
-            raiseAXWindow(win)
-            focusAXWindow(win, pid: pid)
-            // unhide / activate 会把同一 App 里仍收着的窗一起摆回屏幕。记录不动，只把藏法再套一次。
-            reapplySiblingHides(pid: pid)
-            wlog("front: \(reason) \(label)")
+            // 性能计划 1C：raise／focus 是发给目标 App 的同步 AX 调用，它正从最小化／隐藏里出来时要等它回话
+            // （2017 MacBook 上每次展开约 144 ms 卡在 raise）。放到串行的 AX 队列发出，发出的时刻与顺序不变；
+            // 做完再回主线程把兄弟窗的藏法再套一次、记日志，和原来「raise → focus → 再藏」的先后相同。
+            Self.restoreFrontQueue.async { [weak self] in
+                raiseAXWindow(win)
+                focusAXWindow(win, pid: pid)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    // unhide / activate 会把同一 App 里仍收着的窗一起摆回屏幕。记录不动，只把藏法再套一次。
+                    self.reapplySiblingHides(pid: pid)
+                    wlog("front: \(reason) \(label)")
+                }
+            }
         }
 
         attempt("immediate")
@@ -361,6 +369,9 @@ extension AppDelegate {
             if let id,self?.restoreFocusTokens[id] == token { self?.restoreFocusTokens.removeValue(forKey:id) }
         }
     }
+
+    /// 展开后把窗口带到前台的 raise／focus 走这条串行队列：几次重试（立即、80 ms、250 ms）按原顺序发出。
+    static let restoreFrontQueue = DispatchQueue(label: "WindowShade.restore-front-ax", qos: .userInitiated)
 
     /// 展开一扇窗之后，同一个 App 里其余仍在 `shaded` 的窗再藏一次。不改它们的记录。
     func reapplySiblingHides(pid: pid_t) {
@@ -949,17 +960,23 @@ extension AppDelegate {
         // App 并不一致，比对会系统性失配，于是每次几何校正都先付一次失败比对再付
         // 一次整 App 枚举。而这里本来就不需要精确校验：元素死了写入会失败，
         // applyRestoredGeometry 会重新解析后重写。
-        if axPosition(state.element) != nil { return state.element }
+        Self.resolveWindowElement(state.element, pid: state.pid, sourceWindowID: state.sourceWindowID)
+    }
 
-        let windows = appWindows(pid: state.pid)
-        guard !windows.isEmpty else { return state.element }
+    /// resolvedWindowElement 的本体：只用 AX，可在任意线程调用（展开验证在后台读时用同一份）。
+    nonisolated static func resolveWindowElement(_ element: AXUIElement, pid: pid_t,
+                                                 sourceWindowID: CGWindowID) -> AXUIElement {
+        if axPosition(element) != nil { return element }
 
-        if let match = windows.first(where: { windowID(of: $0) == state.sourceWindowID }) {
+        let windows = appWindows(pid: pid)
+        guard !windows.isEmpty else { return element }
+
+        if let match = windows.first(where: { windowID(of: $0) == sourceWindowID }) {
             return match
         }
         // A surviving sibling (even the sole remaining window) is not the source.
         // Keep the original element on failure; AX then fails safely instead of moving another window.
-        return state.element
+        return element
     }
 
     // verify=false 时跳过回读。回读的两次 AX 往返只用来拼日志里的 actual=（不参与
@@ -975,13 +992,25 @@ extension AppDelegate {
                                        label: String, reason: String,
                                        verify: Bool = true,
                                        element: AXUIElement? = nil) -> AXUIElement {
-        var win = element ?? resolvedWindowElement(for: state)
         let safePos = safeRestorePosition(for: state, desired: pos)
-        var sizeErr = setAXSize(win, state.originalSize)
+        let result = Self.applyRestoredGeometryAX(
+            element: element, original: state.element, pid: state.pid, sourceWindowID: state.sourceWindowID,
+            size: state.originalSize, position: safePos, verify: verify)
+        logRestoredGeometry(result, state: state, desired: pos, safePos: safePos, label: label, reason: reason)
+        return result.window
+    }
+
+    /// applyRestoredGeometry 的 AX 部分：只用 AX，可在任意线程调用（展开后的几次校正在串行 AX 队列上做）。
+    nonisolated static func applyRestoredGeometryAX(
+        element: AXUIElement?, original: AXUIElement, pid: pid_t, sourceWindowID: CGWindowID,
+        size: CGSize, position safePos: CGPoint, verify: Bool
+    ) -> RestoredGeometryResult {
+        var win = element ?? resolveWindowElement(original, pid: pid, sourceWindowID: sourceWindowID)
+        var sizeErr = setAXSize(win, size)
         var posErr = setAXPositionReturningError(win, safePos)
         if element != nil, sizeErr != .success || posErr != .success {
-            win = resolvedWindowElement(for: state)
-            sizeErr = setAXSize(win, state.originalSize)
+            win = resolveWindowElement(original, pid: pid, sourceWindowID: sourceWindowID)
+            sizeErr = setAXSize(win, size)
             posErr = setAXPositionReturningError(win, safePos)
         }
         let failed = sizeErr != .success || posErr != .success
@@ -995,11 +1024,15 @@ extension AppDelegate {
         } else {
             actual = ""
         }
-        wlog("geometry: \(reason) \(label) target=(\(Int(safePos.x)),\(Int(safePos.y)) \(Int(state.originalSize.width))x\(Int(state.originalSize.height))) err=(size:\(sizeErr),pos:\(posErr))\(actual)")
+        return RestoredGeometryResult(window: win, sizeError: sizeErr, positionError: posErr, actual: actual)
+    }
+
+    func logRestoredGeometry(_ result: RestoredGeometryResult, state: ShadeState, desired pos: CGPoint,
+                             safePos: CGPoint, label: String, reason: String) {
+        wlog("geometry: \(reason) \(label) target=(\(Int(safePos.x)),\(Int(safePos.y)) \(Int(state.originalSize.width))x\(Int(state.originalSize.height))) err=(size:\(result.sizeError),pos:\(result.positionError))\(result.actual)")
         if safePos != pos {
             wlog("restore: clamped invisible target app=\(state.appName) pos=(\(Int(safePos.x)),\(Int(safePos.y)))")
         }
-        return win
     }
 
     // 按隐藏方式把真窗口恢复可见，并放到指定位置
@@ -1057,17 +1090,29 @@ extension AppDelegate {
 
         // 前几次尝试只校正几何，最后一次才 raise+focus：旧实现每次尝试都重新
         // 激活/聚焦，restoreAll 批量展开时会造成焦点连环跳（每次 3~4 次 focus）。
-        var resolvedElement: AXUIElement?
+        // 性能计划第二轮：这几次校正的 AX 写入（尺寸、位置、raise、focus）是发给刚恢复的目标 App 的同步 IPC，
+        // 慢机上它还在忙，每次展开约 100 ms 压在主线程（2017 MacBook sample）。时刻与次数不变，
+        // 改在串行的 AX 队列上按原顺序发出（和带到前台的 raise／focus 同一条队列，先后不乱）；
+        // 屏幕安全区照旧在主线程算，日志与解析出的元素回主线程记。
+        let pinBox = PinElementBox()
         func attempt(_ label: String, focus: Bool, verify: Bool = true) {
             guard restorePinTokens[id] == token else { return }
-            let win = marking("restore: 几何校正") {
-                applyRestoredGeometry(state, to: pos, label: label, reason: reason,
-                                      verify: verify, element: resolvedElement)
+            let safePos = safeRestorePosition(for: state, desired: pos)
+            let original = state.element, pid = state.pid, source = state.sourceWindowID, size = state.originalSize
+            let element = pinBox.element
+            let report = MainQueueGeometryReport { [weak self] result in
+                pinBox.element = result.window
+                self?.logRestoredGeometry(result, state: state, desired: pos, safePos: safePos, label: label, reason: reason)
             }
-            resolvedElement = win
-            if focus {
-                raiseAXWindow(win)
-                focusAXWindow(win, pid: state.pid)
+            Self.restoreFrontQueue.async {
+                let result = Self.applyRestoredGeometryAX(
+                    element: element, original: original, pid: pid, sourceWindowID: source,
+                    size: size, position: safePos, verify: verify)
+                if focus {
+                    raiseAXWindow(result.window)
+                    focusAXWindow(result.window, pid: pid)
+                }
+                DispatchQueue.main.async { report.call(result) }
             }
         }
 
@@ -1084,7 +1129,7 @@ extension AppDelegate {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.10) {
                 // 这时还原动画早已走完：窗口又是最小化的，是人（或 App）刚把它收回去了，不再拉出来、不抢焦点。
-                if let win = resolvedElement, axBoolAttribute(win, kAXMinimizedAttribute as String) {
+                if let win = pinBox.element, axBoolAttribute(win, kAXMinimizedAttribute as String) {
                     self.restorePinTokens[id] = UUID()
                     wlog("restore: id=\(id) minimized again after restore; late pin skipped")
                     return
@@ -1148,20 +1193,34 @@ extension AppDelegate {
         let serial = foldObserverSerial
         let route = WS2FoldObserverRoute(window: id, pid: pid, transaction: transaction)
         foldObserverRoutes[serial] = route
-        let app = AXUIElementCreateApplication(pid)
-        let refcon = UnsafeMutableRawPointer(bitPattern: serial)
-        let results = [
-            AXObserverAddNotification(obs, app, kAXApplicationShownNotification as CFString, refcon),
-            AXObserverAddNotification(obs, win, kAXWindowDeminiaturizedNotification as CFString, refcon),
-            AXObserverAddNotification(obs, win, kAXUIElementDestroyedNotification as CFString, refcon)
-        ]
-        guard results.contains(.success), shaded[id]?.foldTransactionID == transaction else {
-            foldObserverRoutes.removeValue(forKey: serial)
-            return nil
-        }
+        let registration = RevealObserverRegistration(
+            observer: obs, app: AXUIElementCreateApplication(pid), window: win, serial: serial)
+        // 回调照旧走主线程的 runloop source；先挂上，注册一生效就能收到。
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(obs), .defaultMode)
+        // 性能计划 1B：AXObserverAddNotification 是发给目标 App 的同步 IPC，目标正忙着最小化／隐藏时
+        // 要等它回话（2017 MacBook 上每次收起约 96 ms，全压在主线程）。注册何时生效取决于目标 App
+        // 何时处理这条消息，放到后台串行队列发出，生效时刻不变，主线程不再陪等。
+        // 三个都失败（原来返回 nil 的那种）就在主线程撤掉路由和 source，和原来一样不留观察者。
+        Self.revealObserverQueue.async { [weak self] in
+            let succeeded = registration.register()
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                guard !succeeded else {
+                    self.revealObserverRegistrations += 1
+                    return
+                }
+                self.foldObserverRoutes.removeValue(forKey: registration.serial)
+                CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(registration.observer), .defaultMode)
+                if let current = self.shaded[id]?.observer, CFEqual(current, registration.observer) {
+                    self.shaded[id]?.observer = nil
+                }
+            }
+        }
         return obs
     }
+
+    /// 收起时注册「被别人揭开」通知的后台串行队列：顺序和原来在主线程上逐个注册一致。
+    static let revealObserverQueue = DispatchQueue(label: "WindowShade.fold-reveal-observer", qos: .userInitiated)
 
     func removeObserver(_ state: ShadeState) {
         // Withdraw routes before removing a source. Old queued notifications remain harmless.
@@ -1196,6 +1255,7 @@ extension AppDelegate {
                     revealFocusShelfMemberFromOutside(id: id, state: state, reason: "deminiaturized")
                     return
                 }
+                revealNotificationUnfolds += 1
                 unshade(id)
             }
         } else if notification == (kAXApplicationShownNotification as String) {
@@ -1214,6 +1274,7 @@ extension AppDelegate {
                     revealFocusShelfMemberFromOutside(id: id, state: state, reason: "app-shown")
                     return
                 }
+                revealNotificationUnfolds += 1
                 unshade(id)
             }
         } else {
@@ -1381,4 +1442,43 @@ extension AppDelegate {
         spaceRefreshWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
+}
+
+/// 收起时要在后台队列上发出的三个 AX 通知注册。观察者与元素都是指向系统／别的进程对象的不可变引用，
+/// AXObserverAddNotification 可以在任意线程发起（回调仍由主线程 runloop 上的 source 投递）；
+/// 这里只把引用带过去，注册完不再碰。
+private struct RevealObserverRegistration: @unchecked Sendable {
+    let observer: AXObserver
+    let app: AXUIElement
+    let window: AXUIElement
+    let serial: UInt
+
+    /// 三个里至少一个成功就算注册上了（和原来的判断相同）。
+    func register() -> Bool {
+        let refcon = UnsafeMutableRawPointer(bitPattern: serial)
+        let results = [
+            AXObserverAddNotification(observer, app, kAXApplicationShownNotification as CFString, refcon),
+            AXObserverAddNotification(observer, window, kAXWindowDeminiaturizedNotification as CFString, refcon),
+            AXObserverAddNotification(observer, window, kAXUIElementDestroyedNotification as CFString, refcon)
+        ]
+        return results.contains(.success)
+    }
+}
+
+/// applyRestoredGeometryAX 的结果：值与 AX 元素引用，可从 AX 队列交回主线程。
+struct RestoredGeometryResult: Sendable {
+    let window: AXUIElement
+    let sizeError: AXError
+    let positionError: AXError
+    let actual: String
+}
+
+/// 展开后几次校正共用的「上一档解析出的元素」：只在主线程读写。
+private final class PinElementBox {
+    var element: AXUIElement?
+}
+
+/// 校正结果的回调：主线程造好，经 AX 队列带过去，只在回到主队列后调用。
+private struct MainQueueGeometryReport: @unchecked Sendable {
+    let call: (RestoredGeometryResult) -> Void
 }

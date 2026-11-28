@@ -240,3 +240,16 @@
 - 这句话里有没有只有我们才懂的词？
 - 同一个东西，别处是不是叫了另一个名字？
 - 删掉一个词、删掉半句话，意思还在吗？在就删。
+
+## 维护与同步纪律（2026-11-29 实作补记）
+
+1. **事实以代码与 appcast 为准，不照抄旧文案。**
+   - 功能默认开关以 `prototype/Core/ReleaseDefaults.swift` 和对应设置逻辑为准（例如 `WindowBrowserDockEnabled`、`Notch.levelKeys.enabled` 均默认开启），改代码默认值时同步检查 README 与 `site/scripts/content.mjs`。
+   - 版本号分两层：`README*.md` 顶部的 `<!-- status:start -->` 由 `scripts/readme-status.py` 对齐 `site/public/appcast.xml`（已上架可下载版）；`prototype/Info.plist` 与 `docs/releases/` 可能已推进到下一版。“开发中”段落要写清“当前代码版本”和“最新已发布下载版”，避免和顶部状态栏打架。
+2. **官网改动后必跑的同步链。**
+   - 改完 `site/scripts/content.mjs` 的简体文案后，必须重跑 `python3 tools/localize/site-zh-hant.py` 重新生成 `site/scripts/zh-hant.json`，再跑 `npm --prefix site run build && npm --prefix site run check`。
+   - 需要上线时运行 `npm --prefix site run deploy`。跨分支同步（如把文案改动 cherry-pick 到 `main`）时，保留目标分支自己的版本号与发布事实，不要把未合并分支的版本号带过去。
+3. **繁体（`README_TW.md`）常见漏网词。**
+   - 保持 Apple 台湾写法：`Dock`（不用“程式塢”）、`分割顯示`（不用“分割畫面”）、`幕前調度`（不用“台前排程”）、`還原`（不用“撤銷”）、`空白鍵`（不用“空格”）、`觸控式軌跡板`（Mac 本机，不用“觸控板”）、`透過`（表示经由，不用“通過”）。
+4. **长段与术语处理。**
+   - 超过四五句的密集说明（如标题栏手势、窗口浏览、权限说明）拆成条列或短段；工程词（如“卡顿预算 / hitch budget”）首次出现用白话说明；避免连续多句同骨架排比，也不用破折号（`——` / `—`）硬接补充说明。

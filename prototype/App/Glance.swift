@@ -118,6 +118,8 @@ private final class GlanceSession {
     /// 卡片在屏幕上的位置：“指针在画面上”只看卡片，不算投影边距。
     var cardScreen: NSRect?
     var hasBackdrop = false
+    /// 背景图正在后台截（性能计划 1D）：这段时间里不再开第二次。
+    var backdropPending = false
     /// 缩略图：卡片从这里（面板坐标）长出来、缩回这里。
     var growFrom: NSRect?
 
@@ -567,6 +569,8 @@ final class GlanceController {
     }
 
     private func prepare(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("prepare", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("prepare", signpost) }
         if let existing = sessions[id] {
             if existing.stage == .closing, existing.rehiddenAt != nil {
                 // 真窗口已藏回、视频流已停：旧画面不能再当作实时会话复用。
@@ -645,8 +649,10 @@ final class GlanceController {
     }
 
     private func open(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("show", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("show", signpost) }
         guard let session = sessions[id] else { return }
-        if session.stage == .shown || session.stage == .waitingForFrame { return }
+        if session.stage == .shown || session.stage == .waitingForFrame || session.backdropPending { return }
         guard let target = target(for: id) else {
             // 卷帘条还在，但背后的窗口不再能看一眼：忘掉这条卷帘条的意图，
             // 立刻收掉已经开始准备的会话，别留下没人管的准备。
@@ -667,18 +673,50 @@ final class GlanceController {
         session.growFrom = target.growFrom
         if session.viaUnhide {
             // 真窗口还藏着：此刻那块区域的样子就是它背后的背景。截不到就不取消隐藏，只给截图。
-            if let area = target.backdropArea,
-               let backdrop = FastCapture.composite(
-                excluding: [], rect: CGRect(origin: axPosition(fromCocoaFrame: area), size: area.size)) {
-                content.setBackdrop(backdrop, frame: area.offsetBy(dx: -target.panel.minX,
-                                                                   dy: -target.panel.minY))
-                session.hasBackdrop = true
-            } else {
+            // 性能计划 1D：这一截要等窗口服务器合成（M5 上每次 22–30 ms），原来压在主线程上。
+            // 现在在后台截、截完回主线程接着往下做；画面出现的时刻与原来相同（原来也是截完才显示），
+            // 截的是同一时刻的画面，`now` 也沿用开头取的那个。等待期间被收回或换了会话就丢掉这次。
+            guard let area = target.backdropArea else {
                 session.viaUnhide = false
                 session.captureFailed = true
                 wlog("glance: no backdrop id=\(id); snapshot only")
+                finishOpen(session, target: target, panel: panel, content: content, now: now)
+                return
             }
+            let rect = CGRect(origin: axPosition(fromCocoaFrame: area), size: area.size)
+            session.backdropPending = true
+            let handoff = GlanceOpenHandoff(session: session, target: target, panel: panel, content: content)
+            Self.backdropQueue.async { [weak self] in
+                let backdrop = FastCapture.composite(excluding: [], rect: rect).map(SendableCGImage.init)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    let session = handoff.session
+                    session.backdropPending = false
+                    guard self.sessions[session.id] === session, session.stage == .preparing else { return }
+                    if let backdrop {
+                        handoff.content.setBackdrop(backdrop.image, frame: area.offsetBy(dx: -handoff.target.panel.minX,
+                                                                                         dy: -handoff.target.panel.minY))
+                        session.hasBackdrop = true
+                    } else {
+                        session.viaUnhide = false
+                        session.captureFailed = true
+                        wlog("glance: no backdrop id=\(session.id); snapshot only")
+                    }
+                    self.finishOpen(session, target: handoff.target, panel: handoff.panel, content: handoff.content, now: now)
+                }
+            }
+            return
         }
+        finishOpen(session, target: target, panel: panel, content: content, now: now)
+    }
+
+    /// 截背景用的后台队列（串行：同一时刻最多一张在截）。
+    private static let backdropQueue = DispatchQueue(label: "WindowShade.glance-backdrop", qos: .userInitiated)
+
+    /// open 的后半段：装内容、挂面板、按情况显示或等首帧。
+    private func finishOpen(_ session: GlanceSession, target: GlanceTarget, panel: GlancePanel,
+                            content: GlanceContentView, now: TimeInterval) {
+        let id = session.id
         content.setSnapshot(target.snapshot)
         if let capture = session.capture { content.attachVideo(capture.videoLayer) }
         content.onClick = { [weak self] in self?.expand(id) }
@@ -743,6 +781,8 @@ final class GlanceController {
     }
 
     private func close(_ id: CGWindowID) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("hide", id: SystemLog.glanceSignposter.makeSignpostID(), "window=\(id)")
+        defer { SystemLog.glanceSignposter.endInterval("hide", signpost) }
         guard let session = sessions[id] else { return }
         switch session.stage {
         case .expanding, .closing:
@@ -767,6 +807,8 @@ final class GlanceController {
     }
 
     private func finish(_ session: GlanceSession, reason: String) {
+        let signpost = SystemLog.glanceSignposter.beginInterval("finish", id: SystemLog.glanceSignposter.makeSignpostID(), "\(reason, privacy: .public)")
+        defer { SystemLog.glanceSignposter.endInterval("finish", signpost) }
         if sessions[session.id] === session {
             sessions.removeValue(forKey: session.id)
         }
@@ -1015,4 +1057,18 @@ final class GlanceController {
         }
         return GlancePointerSample(strip: strip, overGlance: overGlance, overControls: overControls)
     }
+}
+
+/// 截好的背景图从后台队列交回主线程。CGImage 建好后不可变，跨线程只传引用。
+private struct SendableCGImage: @unchecked Sendable {
+    let image: CGImage
+}
+
+/// open 前半段在主线程建好的会话、目标、面板和内容视图：经后台截图队列带过去，
+/// 只在回到主队列后取用，后台那一侧不碰它们。
+private struct GlanceOpenHandoff: @unchecked Sendable {
+    let session: GlanceSession
+    let target: GlanceTarget
+    let panel: GlancePanel
+    let content: GlanceContentView
 }

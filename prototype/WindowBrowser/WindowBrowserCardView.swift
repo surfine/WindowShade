@@ -30,7 +30,8 @@ final class WindowBrowserCardView: NSView {
     private var mountedLiveView: NSView?
     /// 当前静态画面的像素尺寸：用来把画面区收成实际画面矩形（圆角落在画面上）。
     private var imagePixelSize: CGSize?
-    private var providedMenu: NSMenu?
+    /// 右键菜单在右键当下才建（性能计划 1A）：原来每次刷新都替每张卡建整份 NSMenu。
+    private var providedMenu: (() -> NSMenu?)?
     private var statusIsWarning = false
     private(set) var cardSurface: WindowBrowserCardSurface = .solid
     /// 诊断：真正执行了内容配置的次数（未变化的刷新应保持为 0 增量）。
@@ -119,7 +120,7 @@ final class WindowBrowserCardView: NSView {
                    selected: Bool,
                    busy: Bool,
                    params: WindowBrowserLayoutParams,
-                   menu: NSMenu?) {
+                   menu: (() -> NSMenu?)?) {
         let actionSignature = actions.map {
             "\($0.action.rawValue)\($0.isEnabled ? 1 : 0)"
         }.joined() + (record.isMinimized ? "m" : "")
@@ -422,7 +423,7 @@ final class WindowBrowserCardView: NSView {
         delegate?.browserItem(self, contextMenu: key, event: event)
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? { providedMenu }
+    override func menu(for event: NSEvent) -> NSMenu? { providedMenu?() }
 
     /// VoiceOver 的“按下”（VO-Space）：与鼠标点击一样激活/展开该窗口。
     override func accessibilityPerformPress() -> Bool {

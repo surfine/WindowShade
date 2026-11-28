@@ -7625,7 +7625,7 @@
       "path": "prototype/Effects/RestoreVerification.swift",
       "line": 14,
       "symbol": "AXUIElementCopyAttributeValue",
-      "source": "let error = AXUIElementCopyAttributeValue(state.element, kAXRoleAttribute as CFString, &role)",
+      "source": "reading.roleInvalid = AXUIElementCopyAttributeValue(original, kAXRoleAttribute as CFString, &role) == .invalidUIElement",
       "signal": "window-ax"
     },
     {

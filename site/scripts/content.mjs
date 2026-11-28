@@ -32,7 +32,7 @@ export const copy = {
     intro: '双击标题栏，窗口收成一条卷帘条，停在原处。<br>再双击，它原样回来。',
     try: '先看看怎么用',
     video: '看介绍视频',
-    facts: ['macOS 15 及以上', 'Apple Silicon；Intel 实验版', '免费，MIT 开源', '简体、繁體与英文界面', '1.0.22 版，ZIP 22.49 MB'],
+    facts: ['macOS 15 及以上', 'Apple Silicon；Intel 实验版', '免费，MIT 开源', '简体、繁體与英文界面', '1.0.23 版'],
 
     stageLabel: '网页示意：一张 Mac 桌面，上面有两扇窗口',
     stageMenu: ['文本编辑', '文件', '编辑', '格式', '显示', '窗口'],
@@ -218,7 +218,7 @@ export const copy = {
 
     faqTitle: '下载之前，你可能会问',
     faqs: [
-      ['我的 Mac 能用吗？', '要 macOS 15 以上。Apple Silicon 用主下载包。Intel 从 1.0.21 起有单独的实验包。它只在 Rosetta 下跑过基本测试，没在真 Intel Mac 上试过。刷脸解锁、声纹和合盖效果在 Intel 上关闭。还在 macOS 14 的，继续用 1.0.16。收起、看一眼和手势都不用特别的硬件；合盖效果需要带铰链传感器的 MacBook。'],
+      ['我的 Mac 能用吗？', '要 macOS 15 以上。Apple Silicon 用主下载包；Intel 从 1.0.21 起有单独的实验包。1.0.23 起在 2017 款 MacBook 上实测过：“看一眼”已达到流畅标准（卡顿预算），收起、展开与窗口浏览仍未达标，属实验版。刷脸解锁、声纹和合盖效果在 Intel 上关闭。还在 macOS 14 的，继续用 1.0.16。收起、看一眼和手势都不用特别的硬件；合盖效果需要带铰链传感器的 MacBook。'],
       ['要什么权限？', '两项，一项必需、一项可选。辅助功能（必需）用来找到、移动和恢复窗口。屏幕录制（可选）开启后，“看一眼”、窗口浏览和置顶预览能显示窗口的实时画面；不开也能用，预览会改成图标和标题。“屏幕录制”只是系统给这个权限起的名字，画面不会离开你的电脑。用着用着辅助功能被关掉了，它会提醒你。'],
       ['看一眼和手势会动我的窗口吗？', '看一眼不会。手势只在你松手、而且小浮窗的进度条走满时才动窗口；往回拉就取消。'],
       ['窗口浏览会动我的窗口吗？', '不会，除非你按下卡片上的按钮。动手之前，它还会再确认一次“就是这一扇窗口”，确认不了就不做。'],
@@ -252,7 +252,7 @@ export const copy = {
     intro: 'Double-click a title bar and the window rolls up into a thin bar, right where it was. Double-click again and it’s back.',
     try: 'See how it works',
     video: 'Watch the intro (in Chinese)',
-    facts: ['macOS 15 or later', 'Apple Silicon; Intel experimental', 'Free, MIT licensed', 'Simplified, Traditional and English', 'Version 1.0.22, ZIP 22.49 MB'],
+    facts: ['macOS 15 or later', 'Apple Silicon; Intel experimental', 'Free, MIT licensed', 'Simplified, Traditional and English', 'Version 1.0.23'],
 
     stageLabel: 'Web illustration: a Mac desktop with two windows',
     stageMenu: ['TextEdit', 'File', 'Edit', 'Format', 'View', 'Window'],
@@ -438,7 +438,7 @@ export const copy = {
 
     faqTitle: 'Before you download',
     faqs: [
-      ['Will it work on my Mac?', 'You need macOS 15 or later. Apple Silicon uses the main download. From 1.0.21, Intel has its own experimental package. It has only had a basic test under Rosetta, not on a real Intel Mac. Face unlock, voiceprint and the lid effect are off on Intel. If you’re still on macOS 14, stay on 1.0.16. Rolling up, Glance and the title-bar gestures don’t need any special hardware. The lid-following desktop effect needs a MacBook with a hinge sensor.'],
+      ['Will it work on my Mac?', 'You need macOS 15 or later. Apple Silicon uses the main download. From 1.0.21, Intel has its own experimental package. Since 1.0.23 it has been measured on a 2017 MacBook: Glance meets Apple’s smoothness target (hitch budget), while roll-up, unfold and the window browser still exceed it, so it stays experimental. Face unlock, voiceprint and the lid effect are off on Intel. If you’re still on macOS 14, stay on 1.0.16. Rolling up, Glance and the title-bar gestures don’t need any special hardware. The lid-following desktop effect needs a MacBook with a hinge sensor.'],
       ['What permissions does it need?', 'Two: one required, one optional. Accessibility (required) lets WindowShade find, move and restore windows. Screen Recording (optional) lets you see live window pictures in Glance, window browsing and pinned previews; leave it off and WindowShade still works, showing icons and titles instead. “Screen Recording” is just the system name for that permission; nothing leaves your Mac. If Accessibility gets turned off while the app is running, it tells you.'],
       ['Do glances and gestures move my windows?', 'A glance never does. A gesture moves a window only when you let go with the panel’s track full; pull back to cancel.'],
       ['Can I use the notch without a notch?', 'Yes. On an external display there’s an invisible notch in the middle of the menu bar: it stays out of sight until a window is tucked into it, and flicking toward it works the same.'],

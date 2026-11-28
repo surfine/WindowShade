@@ -37,8 +37,52 @@ extension AppDelegate {
         return expected.sameFold(as: foldCallbackStamp(id: expected.window, state: state))
     }
 
+    /// 后台读 AX、回主线程判定（性能计划 1B）：读目标 App 的 AX 属性要等它回话，正在最小化／隐藏的 App
+    /// 常让这一读等几十毫秒（2017 MacBook 上每次收起约 74 ms）。读的内容、判定逻辑与同步版逐字相同；
+    /// 不读 AX 的几种（自己的窗、Quick Look、无）和走私有 SkyLight 的两种照旧在主线程当场判。
+    func observeFoldHideOffMain(_ hide: HideMethod, win: AXUIElement, pid: pid_t, id: CGWindowID,
+                                completion: @escaping (FoldVerifier.Observation) -> Void) {
+        switch hide {
+        case .offscreen, .cornerParked, .hidden, .minimized:
+            let callback = MainQueueObservationCallback(call: completion)
+            Self.foldHideReadQueue.async { [weak self] in
+                let reading = Self.readFoldHideAX(hide, win: win, pid: pid, id: id)
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { callback.call(.unknown); return }
+                    callback.call(self.observeFoldHide(hide, win: win, pid: pid, id: id, reading: reading))
+                }
+            }
+        default:
+            completion(observeFoldHide(hide, win: win, pid: pid, id: id))
+        }
+    }
+
+    static let foldHideReadQueue = DispatchQueue(label: "WindowShade.fold-hide-read", qos: .userInitiated)
+
+    /// 判定收起是否藏住要读的那几项 AX：按同步版的顺序读，前一项不对就不再往下读（窗口号不对、pid 不对即止）。
+    nonisolated static func readFoldHideAX(_ hide: HideMethod, win: AXUIElement, pid: pid_t,
+                                           id: CGWindowID) -> FoldHideAXReading {
+        var reading = FoldHideAXReading()
+        guard windowID(of: win) == id else { return reading }
+        reading.windowMatches = true
+        var actualPID: pid_t = 0
+        guard AXUIElementGetPid(win, &actualPID) == .success, actualPID == pid else { return reading }
+        reading.pidMatches = true
+        switch hide {
+        case .offscreen, .cornerParked:
+            reading.position = axPosition(win)
+            if reading.position != nil { reading.size = axSize(win) }
+        case .minimized:
+            reading.minimized = axObservedBoolAttribute(win, kAXMinimizedAttribute as String)
+            if reading.minimized == false { reading.size = axSize(win) }
+        default:
+            break
+        }
+        return reading
+    }
+
     func observeFoldHide(_ hide: HideMethod, win: AXUIElement, pid: pid_t,
-                         id: CGWindowID) -> FoldVerifier.Observation {
+                         id: CGWindowID, reading: FoldHideAXReading? = nil) -> FoldVerifier.Observation {
         guard MainActor.assumeIsolated({ AuthorizationService.shared.lockState() == .unlocked }) else { return .unknown }
         if hide == .ownWindowOrderedOut {
             guard pid == getpid(), let local = ownWindow(id: id) else { return .unknown }
@@ -51,19 +95,19 @@ extension AppDelegate {
             else { return .unknown }
             return list.isEmpty ? .hidden : .unknown
         }
-        guard hide != .none, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated,
-              windowID(of: win) == id else { return .unknown }
-        var actualPID: pid_t = 0
-        guard AXUIElementGetPid(win, &actualPID) == .success, actualPID == pid else { return .unknown }
+        guard hide != .none, let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated
+        else { return .unknown }
+        let ax = reading ?? Self.readFoldHideAX(hide, win: win, pid: pid, id: id)
+        guard ax.windowMatches, ax.pidMatches else { return .unknown }
         switch hide {
         case .offscreen:
-            guard let pos = axPosition(win), let size = axSize(win),
+            guard let pos = ax.position, let size = ax.size,
                   pos.x.isFinite, pos.y.isFinite, size.width.isFinite, size.height.isFinite,
                   size.width > 0, size.height > 0 else { return .unknown }
             return windowIsVisible(pos: pos, size: size) ? .visible : .hidden
         case .cornerParked:
             // 角落停放故意留 1 像素，1×1 的相交不算看得见。
-            guard let pos = axPosition(win), let size = axSize(win),
+            guard let pos = ax.position, let size = ax.size,
                   pos.x.isFinite, pos.y.isFinite, size.width.isFinite, size.height.isFinite,
                   size.width > 0, size.height > 0 else { return .unknown }
             return windowIsVisible(pos: pos, size: size,
@@ -74,10 +118,10 @@ extension AppDelegate {
             return privateOffscreenObservation(id: id, win: win, fallbackSize: axSize(win) ?? .zero)
         case .hidden: return app.isHidden ? .hidden : .visible
         case .minimized:
-            guard let value = axObservedBoolAttribute(win, kAXMinimizedAttribute as String) else { return .unknown }
+            guard let value = ax.minimized else { return .unknown }
             if value { return .hidden }
             // 台前调度把“最小化”做成侧条卡片，AXMinimized 不变（规格 R19）。台前调度关着时这一支恒为 visible。
-            if let size = axSize(win), windowParkedInStageStrip(id: id, axSize: size) { return .hidden }
+            if let size = ax.size, windowParkedInStageStrip(id: id, axSize: size) { return .hidden }
             return .visible
         case .privateAlpha:
             guard let alpha = PrivateSLSWindowMover.shared.windowAlpha(id: id),
@@ -108,6 +152,7 @@ extension AppDelegate {
     /// AX observers are installed on CFRunLoopGetMain. The C callback verifies that
     /// assumption; only Sendable route/stamp/string values cross the queued boundary.
     func receiveFoldAXNotification(routeID: UInt, notification: String) {
+        foldAXNotificationsReceived[notification, default: 0] += 1
         guard let route = foldObserverRoutes[routeID], let state = shaded[route.window],
               state.foldTransactionID == route.transaction, state.pid == route.pid else { return }
         let stamp = foldCallbackStamp(id: route.window, state: state)
@@ -123,4 +168,18 @@ func axObservedBoolAttribute(_ win: AXUIElement, _ attribute: String) -> Bool? {
     var raw: CFTypeRef?
     guard AXUIElementCopyAttributeValue(win, attribute as CFString, &raw) == .success else { return nil }
     return ws2ObservedBoolean(raw)
+}
+
+/// observeFoldHide 要的 AX 读数。全是值，读完可以从后台线程交回主线程。
+struct FoldHideAXReading: Sendable {
+    var windowMatches = false
+    var pidMatches = false
+    var position: CGPoint?
+    var size: CGSize?
+    var minimized: Bool?
+}
+
+/// 验证链的回调：在主线程造好，经后台读数队列带过去，只在回到主队列后调用一次，从不在别的线程调用。
+private struct MainQueueObservationCallback: @unchecked Sendable {
+    let call: (FoldVerifier.Observation) -> Void
 }

@@ -484,7 +484,10 @@ cd prototype
 ### Intel 实验版（1.0.21 起）
 
 - **形态**：另一个 zip（`WindowShade-v<版本>-intel.zip`），不做 universal；arm64 的 zip、清单和它的条目（含 `hardwareRequirements: arm64`）都不动。
-  Intel 版没有在真实的 Intel Mac 上测过，只做过 Rosetta 冒烟；README 三份照实写了这一点，并请用户出问题就提 issue。
+  从 1.0.23 起，Intel 版在真实的 MacBook10,1（2017 MacBook，Core m3-7Y32，macOS 26.7.3 OCLP）上实测并改过：看一眼进了 Apple 卡顿预算，
+  收起、展开与窗口浏览仍超预算，数字、路径与剩余差距在 [performance.md](performance.md) 第九节和 [perf-ledger.md](perf-ledger.md)。
+  它仍属实验版，README 三份照实写这一点，并请用户出问题就提 issue。要重新量：直接
+  `scripts/intel-floor.sh user@host`（编 x86_64 包、传过去、跑两遍 hitch 和静置能耗，按需记帐）。
 - **更新不串**：Sparkle 的 `hardwareRequirements` 只认 `arm64`，所以 Intel 版另用 `appcast-intel.xml`。`build.sh` 按 `$ARCH` 写 `SUFeedURL`
   （x86_64 → `https://windowshade.aaronlau.me/appcast-intel.xml`，其余 → `appcast.xml`），官网连不上时的回退清单也按架构编译期分开（`UpdateLinks.fallbackFeed`）。
   发布关第 7、8 步按架构各核一遍。

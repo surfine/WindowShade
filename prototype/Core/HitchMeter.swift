@@ -97,9 +97,10 @@ enum HitchMeter {
     }
 
     /// `HITCH <kind> n=… ratio=… ms/s worst=… ms p95=… ms refresh=… Hz` 一行，便于 grep 和跨构建对比。
-    static func line(kind: String, _ s: Stats) -> String {
-        String(format: "HITCH %@ n=%d ratio=%.2f ms/s worst=%.1f ms p95=%.1f ms refresh=%.0f Hz frames=%d duration=%.2f s tier=%@",
-               kind, s.interactions, s.ratioMsPerSecond, s.worstFrameMs, s.p95FrameMs, s.refreshHz,
+    /// 呈现侧（Metal drawable 真正上屏的时刻）用 `prefix: "HITCH-present"`，字段完全相同。
+    static func line(kind: String, _ s: Stats, prefix: String = "HITCH") -> String {
+        String(format: "%@ %@ n=%d ratio=%.2f ms/s worst=%.1f ms p95=%.1f ms refresh=%.0f Hz frames=%d duration=%.2f s tier=%@",
+               prefix, kind, s.interactions, s.ratioMsPerSecond, s.worstFrameMs, s.p95FrameMs, s.refreshHz,
                s.intervals, s.duration, tier(ratioMsPerSecond: s.ratioMsPerSecond).rawValue)
     }
 }

@@ -10,11 +10,13 @@
 #                                                              探针会在屏幕上短暂开一扇临时窗口，不碰你的窗口，也不动真鼠标
 #   scripts/perf-report.sh --vm lume@<ip> [--rounds N]        虚拟机：走 tests/vm/run-core-probes.sh（先在本机跑过一次 tests/run-glance-probe.sh）
 #   scripts/perf-report.sh --parse <日志文件> [--machine 文字]  只解析已有输出（包含 HITCH 行），不跑探针；用于补记和自测
+# 呈现侧的 HITCH-present 行一并解析，类名记作 present-fold、present-unfold。
 #   --no-ledger   只写 .build/perf/*.json，不改 docs/perf-ledger.md
+#   --app <包>    读这个包的版本号与 build 号（默认 .build/duo-validation/WindowShade.app；intel-floor.sh 传 Intel 包）
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-MODE=""; VMHOST=""; ROUNDS=20; FORCE=0; LOGFILE=""; MACHINE_OVERRIDE=""; LEDGER=1
+MODE=""; VMHOST=""; ROUNDS=20; FORCE=0; LOGFILE=""; MACHINE_OVERRIDE=""; LEDGER=1; APP_OVERRIDE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --host) MODE=host; shift ;;
@@ -24,17 +26,18 @@ while [ $# -gt 0 ]; do
     --force) FORCE=1; shift ;;
     --machine) MACHINE_OVERRIDE="${2:?}"; shift 2 ;;
     --no-ledger) LEDGER=0; shift ;;
+    --app) APP_OVERRIDE="${2:?--app needs a path}"; shift 2 ;;
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
 [ -n "$MODE" ] || { echo "usage: perf-report.sh --host | --vm lume@<ip> | --parse <log>  [--rounds N] [--force] [--no-ledger]" >&2; exit 2; }
 [[ "$ROUNDS" =~ ^[0-9]+$ ]] || { echo "--rounds 要是整数" >&2; exit 2; }
 
-APP=.build/duo-validation/WindowShade.app
+APP=${APP_OVERRIDE:-.build/duo-validation/WindowShade.app}
 plist() { [ -f "$APP/Contents/Info.plist" ] && /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist" 2>/dev/null || true; }
 BUILD=$(plist CFBundleVersion); VERSION=$(plist CFBundleShortVersionString)
 COMMIT=$(git rev-parse --short=9 HEAD 2>/dev/null || echo unknown)
-DIRTY=""; git diff --quiet HEAD -- 2>/dev/null || DIRTY="+dirty"
+DIRTY=""; git diff --quiet HEAD -- . ':!docs/perf-ledger.md' 2>/dev/null || DIRTY="+dirty"  # 卡顿账自己被写过不算改了代码
 STAMP=$(date +%Y-%m-%d); TS=$(date +%Y%m%d-%H%M%S)
 mkdir -p .build/perf
 out=$(mktemp -t perf-report); trap 'rm -f "$out"' EXIT
@@ -66,14 +69,15 @@ JSON=".build/perf/$TS-${BUILD:-nobuild}.json"
 python3 -I - "$out" "$JSON" "$LEDGER" "${VERSION:-?}" "${BUILD:-?}" "$COMMIT$DIRTY" "$MACHINE" "$MODE" "$STAMP" "$RUN_STATUS" <<'PY'
 import json, re, sys
 log, jpath, ledger, version, build, commit, machine, mode, stamp, status = sys.argv[1:]
-pat = re.compile(r'^HITCH (\S+) n=(\d+) ratio=([\d.]+) ms/s worst=([\d.]+) ms p95=([\d.]+) ms refresh=([\d.]+) Hz frames=(\d+) duration=([\d.]+) s tier=(\w+)')
+# 主线程（HITCH）与呈现侧（HITCH-present，Metal drawable 上屏间隔）同一格式；呈现侧的类记成 present-<类>。
+pat = re.compile(r'^HITCH(-present)? (\S+) n=(\d+) ratio=([\d.]+) ms/s worst=([\d.]+) ms p95=([\d.]+) ms refresh=([\d.]+) Hz frames=(\d+) duration=([\d.]+) s tier=(\w+)')
 text = open(log, errors='replace').read()
 rows = []
 for line in text.splitlines():
     m = pat.match(line.strip())
     if m:
-        k, n, ratio, worst, p95, hz, frames, dur, tier = m.groups()
-        rows.append({"kind": k, "n": int(n), "ratio_ms_per_s": float(ratio), "worst_ms": float(worst),
+        side, k, n, ratio, worst, p95, hz, frames, dur, tier = m.groups()
+        rows.append({"kind": ("present-" + k) if side else k, "n": int(n), "ratio_ms_per_s": float(ratio), "worst_ms": float(worst),
                      "p95_ms": float(p95), "refresh_hz": float(hz), "frames": int(frames),
                      "duration_s": float(dur), "tier": tier})
 if not rows:

@@ -219,12 +219,15 @@ final class WindowBrowserController: NSObject {
 
     /// 规格 N3：一次面板会话一个区间（输入到达 → 面板关上），各阶段打事件。
     private var browserSignpost: OSSignpostIntervalState?
+    /// 这次面板会话里 refreshPanel 真正刷新了几次（性能计划 1A 要合并它，先量）。面板关上时写进日志。
+    private(set) var refreshPanelCount = 0
 
     private func markInputArrival(_ source: String) {
         if let browserSignpost { SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "superseded") }
         browserSignpost = SystemLog.windowBrowserSignposter.beginInterval(
             "session", id: SystemLog.windowBrowserSignposter.makeSignpostID(), "source=\(source, privacy: .public)")
         perfSessionID &+= 1
+        refreshPanelCount = 0
         perfMarks.removeAll()
         perfMarks["input-\(source)"] = CFAbsoluteTimeGetCurrent()
         didMarkFirstCatalogPublish = false
@@ -1312,7 +1315,10 @@ final class WindowBrowserController: NSObject {
             currentAppInstance: catalog.identityAllocator.knownApplicationInstance(pid: pid))
         if accepts && !activeDemand.execution.isCancelled {
             catalog.applyDiscovery(result, pid: pid)
-            refreshPanel()
+            // 性能计划 1A：每个 App 的探查结果各自回主线程，打开面板时十几个结果排在同一段主队列里，
+            // 原来每个都整个刷新一次（每次约 7 ms，M5）。目录先更新，刷新合并到这些结果之后做一次；
+            // 最终列表与逐个刷新的最后一次相同。
+            scheduleCoalescedRefreshPanel()
         } else {
             wlog("window-browser: stale metadata dropped pid=\(pid) request=\(requestID.value)")
         }
@@ -1460,9 +1466,28 @@ final class WindowBrowserController: NSObject {
 
     // MARK: 面板渲染
 
+    /// 有一次合并刷新排在主队列里还没跑。期间任何一次直接的 refreshPanel() 都会清掉它（已经刷新到最新）。
+    private var coalescedRefreshPending = false
+
+    /// 把刷新排到主队列当前已排着的工作之后，期间再来的请求并进同一次。
+    private func scheduleCoalescedRefreshPanel() {
+        guard !coalescedRefreshPending else { return }
+        coalescedRefreshPending = true
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.coalescedRefreshPending else { return }
+                self.refreshPanel()
+            }
+        }
+    }
+
     private func refreshPanel() {
         dispatchPrecondition(condition: .onQueue(.main))
+        coalescedRefreshPending = false
         guard running, !environmentSuspended, let session, let contentView else { return }
+        refreshPanelCount += 1
+        let signpost = SystemLog.windowBrowserSignposter.beginInterval("refreshPanel", id: SystemLog.windowBrowserSignposter.makeSignpostID(), "n=\(self.refreshPanelCount)")
+        defer { SystemLog.windowBrowserSignposter.endInterval("refreshPanel", signpost) }
         let excluded = WindowBrowserSettings.excludedBundleIDs
         var records = catalog.publish().filter { !excluded.contains($0.bundleIdentifier) }
         if let app = session.app {
@@ -2682,8 +2707,9 @@ final class WindowBrowserController: NSObject {
 
     private func closePanel(reason: String) {
         if let browserSignpost {
-            SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "closed \(reason, privacy: .public)")
+            SystemLog.windowBrowserSignposter.endInterval("session", browserSignpost, "closed \(reason, privacy: .public) refreshPanel=\(self.refreshPanelCount)")
             self.browserSignpost = nil
+            wlog("perf: refreshPanel count=\(refreshPanelCount) session=\(perfSessionID) reason=\(reason)")
         }
         dispatchPrecondition(condition: .onQueue(.main))
         if menuTracking.requestClose(reason: reason) {
@@ -2726,8 +2752,14 @@ final class WindowBrowserController: NSObject {
         releasePrewarmedDockPanel()
         if let closingPanel {
             closingPanel.dismiss(animated: running) { [weak closingPanel] in
-                closingPanel?.orderOut(nil)
-                closingPanel?.close()
+                guard let closingPanel else { return }
+                closingPanel.orderOut(nil)
+                // 性能计划 1E：淡出结束时面板已经透明、刚 orderOut；拆整棵卡片树（close）挪到下一轮 runloop，
+                // 不和 orderOut 挤在同一帧里（M5 上这一帧原来约 11 ms）。看得见的结果不变；
+                // 这一轮强持有面板，保证 close 照样做到（和原来在同一个回调里 close 一样）。
+                DispatchQueue.main.async {
+                    closingPanel.close()
+                }
             }
         }
         session = nil

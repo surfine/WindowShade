@@ -19,7 +19,8 @@ final class WindowBrowserListRowView: NSView {
     private var trackingAreaRef: NSTrackingArea?
     private var pressedInside = false
     private var configuredSignature: String?
-    private var providedMenu: NSMenu?
+    /// 右键菜单在右键当下才建（性能计划 1A）：原来每次刷新都替每张卡建整份 NSMenu。
+    private var providedMenu: (() -> NSMenu?)?
     private var statusIsWarning = false
     private(set) var cardSurface: WindowBrowserCardSurface = .solid
     /// 诊断：真正执行了内容配置的次数。
@@ -119,7 +120,7 @@ final class WindowBrowserListRowView: NSView {
                    selected: Bool, busy: Bool,
                    params: WindowBrowserLayoutParams,
                    icon: NSImage?,
-                   menu: NSMenu?) {
+                   menu: (() -> NSMenu?)?) {
         let actionSignature = actions.map {
             "\($0.action.rawValue)\($0.isEnabled ? 1 : 0)"
         }.joined()
@@ -268,7 +269,7 @@ final class WindowBrowserListRowView: NSView {
         delegate?.browserItem(self, contextMenu: key, event: event)
     }
 
-    override func menu(for event: NSEvent) -> NSMenu? { providedMenu }
+    override func menu(for event: NSEvent) -> NSMenu? { providedMenu?() }
 
     /// VoiceOver 的“按下”（VO-Space）：与鼠标点击一样激活/展开该窗口。
     override func accessibilityPerformPress() -> Bool {
