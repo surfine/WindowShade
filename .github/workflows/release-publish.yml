@@ -238,6 +238,8 @@ jobs:
           ARM_SHA=$(awk '{print $1}' "dist/WindowShade-v${VERSION}.zip.sha256")
           INTEL_SHA=$(awk '{print $1}' "dist/WindowShade-v${VERSION}-intel.zip.sha256")
           brew tap surfine/tap >/dev/null 2>&1 || brew tap-info surfine/tap >/dev/null 2>&1
+          # Homebrew 4.7+ 默认不信任第三方 tap，audit／install 前要显式信任。
+          brew trust surfine/tap >/dev/null 2>&1 || true
           TAP_DIR="$(brew --repository)/Library/Taps/surfine/homebrew-tap"
           python3 scripts/update-homebrew-cask.py --file "$TAP_DIR/Casks/windowshade.rb" \
             --version "$VERSION" --arm-sha "$ARM_SHA" --intel-sha "$INTEL_SHA"
