@@ -1,9 +1,10 @@
 #!/bin/bash
-# 本地门禁：替代托管 CI 的可重复验证入口。
+# 本地门禁：可重复的验证入口；托管 CI 的分工见 .github/workflows/ci.yml。
 #
 # 用法：
 #   scripts/local-gate.sh check                 # build.sh --check（约 5 分钟）
 #   scripts/local-gate.sh unit [--jobs 4]       # 跑全部单元脚本，排除表见 tests/gate-excludes.tsv
+#   scripts/local-gate.sh unit --shard 1/3      # 只跑三分之一（CI 分片；按排序轮转）
 #   scripts/local-gate.sh appkit                # tests/run-appkit-tests.sh all
 #   scripts/local-gate.sh vm --host lume@<地址> # 虚拟机核心探针
 #   scripts/local-gate.sh release --previous <上一版 zip> [--previous-intel <上一版 -intel.zip>]
@@ -21,6 +22,10 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+case "${1:-}" in
+  -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+esac
+
 profile="${1:-check}"
 shift || true
 
@@ -30,6 +35,7 @@ only=""
 host=""
 previous=""
 previous_intel=""
+shard=""
 list_only=0
 
 while [ $# -gt 0 ]; do
@@ -37,6 +43,7 @@ while [ $# -gt 0 ]; do
     --jobs) jobs="$2"; shift 2 ;;
     --timeout) test_timeout="$2"; shift 2 ;;
     --only) only="$2"; shift 2 ;;
+    --shard) shard="$2"; shift 2 ;;
     --host) host="$2"; shift 2 ;;
     --previous) previous="$2"; shift 2 ;;
     --previous-intel) previous_intel="$2"; shift 2 ;;
@@ -51,6 +58,28 @@ case "$profile" in
   *) echo "未知 profile：${profile}（见 --help）" >&2; exit 2 ;;
 esac
 
+# 分片只在 unit 里有意义：按发现顺序轮转，保证每次分法一致。
+shard_index=1
+shard_count=1
+if [ -n "$shard" ]; then
+  case "$shard" in
+    */*) ;;
+    *) echo "--shard 的格式是 <第几片>/<总片数>，例如 1/3" >&2; exit 2 ;;
+  esac
+  shard_index="${shard%%/*}"
+  shard_count="${shard##*/}"
+  case "$shard_index" in
+    ''|*[!0-9]*) echo "--shard 的两边都必须是数字，例如 1/3" >&2; exit 2 ;;
+  esac
+  case "$shard_count" in
+    ''|*[!0-9]*) echo "--shard 的两边都必须是数字，例如 1/3" >&2; exit 2 ;;
+  esac
+  if [ "$shard_count" -lt 1 ] || [ "$shard_index" -lt 1 ] || [ "$shard_index" -gt "$shard_count" ]; then
+    echo "--shard ${shard} 不成立：第几片要在 1..总片数 之间" >&2
+    exit 2
+  fi
+fi
+
 sha="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 dirty="$(git status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
 branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -61,6 +90,9 @@ results="$dir/results.tsv"
 : >"$results"
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 started_epoch=$(date +%s)
+
+shard_label=""
+if [ "$shard_count" -gt 1 ]; then shard_label="，分片 ${shard_index}/${shard_count}"; fi
 
 failures=0
 skips=0
@@ -123,7 +155,7 @@ excluded_reason() { # 脚本名 → 命中排除表时打印原因
 discover_unit() { # 输出到 $dir/unit-list.txt，被排除的写到 unit-excluded.txt
   : >"$dir/unit-list.txt"
   : >"$dir/unit-excluded.txt"
-  local f base reason
+  local f base reason index=0
   for f in tests/run-*.sh; do
     [ -f "$f" ] || continue
     base="$(basename "$f")"
@@ -137,6 +169,12 @@ discover_unit() { # 输出到 $dir/unit-list.txt，被排除的写到 unit-exclu
         *"$only"*) ;;
         *) continue ;;
       esac
+    fi
+    if [ "$shard_count" -gt 1 ]; then
+      index=$((index + 1))
+      if [ $(( (index - 1) % shard_count )) -ne $((shard_index - 1)) ]; then
+        continue
+      fi
     fi
     printf '%s\n' "$f" >>"$dir/unit-list.txt"
   done
@@ -163,7 +201,7 @@ run_units() {
   done <"$dir/unit-list.txt"
   parallel="$(wc -l <"$dir/unit-parallel.txt" | tr -d ' ')"
   serial="$(wc -l <"$dir/unit-serial.txt" | tr -d ' ')"
-  say "单元脚本：${total} 个（并行 ${parallel}，串行 ${serial}），排除 $(wc -l <"$dir/unit-excluded.txt" | tr -d ' ')，并行 ${jobs}"
+  say "单元脚本：${total} 个（并行 ${parallel}，串行 ${serial}），排除 $(wc -l <"$dir/unit-excluded.txt" | tr -d ' ')，并行 ${jobs}${shard_label}"
 
   if [ "$parallel" -gt 0 ]; then
     xargs -I{} -P "$jobs" bash -c '

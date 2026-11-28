@@ -3,7 +3,7 @@
 这份文件回答一件事：**改了什么，就该跑哪一层，跑到什么程度算过。**
 构建、签名与发布步骤见 [DEVELOPMENT.md](DEVELOPMENT.md)；修缺陷的顺序与等待见 [fix-process.md](fix-process.md)。
 
-托管 CI 目前不可用，验证一律在本地完成，结果由 `scripts/local-gate.sh` 留在 `.build/gate/`。
+托管 CI 已恢复：推 `main` 或开 PR 后自动跑 L0/L1/L2（见下节）；本地的 `scripts/local-gate.sh` 仍然保留，结果留在 `.build/gate/`。L3–L5 只在本地跑。
 **没有留下证据的验证，按没验证算。**
 
 ## 分层
@@ -21,6 +21,23 @@ L0、L1、L2 的预算是在 Apple M5（10 核）上实测的：机器安静时 
 2026-11-10 同一台机器上还有其他构建在跑时，L0 933–1386 秒（约 16–23 分钟）、L1 747–1487 秒（约 12–25 分钟）、L2 161–716 秒（约 3–12 分钟）。
 有别的构建在跑时，不要按安静时的数字判断卡住；L1 的单项硬超时仍是 300 秒（串行项 900 秒）。
 
+## 托管 CI 跑哪几层
+
+`.github/workflows/ci.yml` 在推 `main` 和 PR 上并行跑：
+
+| job | 层 | 内容 |
+|---|---|---|
+| `build (arm64)` | L0 | `build.sh --check` |
+| `build (x86_64)` | L0 | `WINDOWSHADE_ARCH=x86_64 build.sh --check` |
+| `unit (1/3)`…`unit (3/3)` | L1 | `scripts/local-gate.sh unit --jobs 2 --shard N/3`，三片各占一台 runner |
+| `appkit` | L2 | 先生成 `Duo.metallib`，再跑 `scripts/local-gate.sh appkit` |
+
+runner 用 `xcode-27`（Xcode 27／Swift 6.4，与本机一致）；镜像没有预装 `rg`，由 `.github/actions/setup-macos` 装上。
+任一项失败时，`.build/gate/` 会作为 artifact 保留 7 天，含 `summary.json` 和每项日志。
+
+只改文档、官网或素材不会触发这些 job；`.github/workflows/docs.yml` 在 Ubuntu 上跑 README 状态行与本地链接。
+CI 是另一台机器的交叉验证，不替代 L3–L5：签名探针、虚拟机和发布关仍在本地跑。
+
 ## L0：编译与静态检查
 
 `prototype/build.sh --check` 不是类型检查，而是**和发布构建同参数的优化编译加链接**
@@ -37,6 +54,7 @@ L0、L1、L2 的预算是在 Apple M5（10 核）上实测的：机器安静时 
 签名构建、真实窗口或预期非零的脚本。默认 4 路并行，每项硬超时 300 秒。
 
 - 脚本退出 78 表示“本机不能跑”（缺 codex、不是 macOS 等）：门禁记为 skip，打印并计入 `summary.json` 的 `skipped`，不算失败，但末行会写出跳过数，不会悄悄过去。
+- CI 用 `--shard N/3` 把 260 个脚本按发现顺序轮转分给三台 runner；本地不用分片。
 - `tests/run-part6-wire-tests.sh` 需要 Python 的 `jsonschema`（门禁 venv 的建法见 [DEVELOPMENT.md](DEVELOPMENT.md) 的环境要求）；没有它脚本以退出码 1 失败，不会静默跳过。
 - 想只跑相关的：`scripts/local-gate.sh unit --only fold`。
 - 想知道会跑什么、排除了什么：`scripts/local-gate.sh list`。
@@ -107,4 +125,4 @@ Dock 图标的热区也拿不到，探针按设计打成 FAIL 但组 verdict 仍
 ## 失败时怎么记
 
 失败项、环境、复现步骤、最后核对日期写进 [known-failures.md](known-failures.md)。
-只在 CI 虚拟机上出现、已决定不修的问题也要登记，并写清“为什么暂时不修”和“下次什么时候再看”。
+只在托管 CI 或虚拟机上出现、已决定不修的问题也要登记，并写清“为什么暂时不修”和“下次什么时候再看”。

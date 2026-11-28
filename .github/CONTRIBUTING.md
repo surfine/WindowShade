@@ -25,7 +25,7 @@ cd prototype
 ./build.sh --check
 ```
 
-`--check` compiles with Swift 6 strict concurrency and warnings as errors, and runs the localization, privacy-registry and copy checks. Run `scripts/local-gate.sh check` before pushing; it writes the toolchain, commit and per-check results to `.build/gate/`. The full build, signing and release flow is in [DEVELOPMENT.md](../docs/DEVELOPMENT.md) (in Chinese).
+`--check` compiles with Swift 6 strict concurrency and warnings as errors, and runs the localization, privacy-registry and copy checks. Run `scripts/local-gate.sh check` before pushing; it writes the toolchain, commit and per-check results to `.build/gate/`. CI runs the same layer plus the unit and AppKit suites on every push and pull request; the real-Mac probes, virtual machines and release gate stay local (see [testing.md](../docs/testing.md)). The full build, signing and release flow is in [DEVELOPMENT.md](../docs/DEVELOPMENT.md) (in Chinese).
 
 ## Pull requests
 

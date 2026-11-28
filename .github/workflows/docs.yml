@@ -1,0 +1,41 @@
+# 只碰文档／官网／素材的改动不必占 macOS runner：README 状态行与本地链接在 Ubuntu 上秒级跑完。
+# 代码改动的 L0/L1/L2 在 ci.yml；两边都在时各跑各的。
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.md'
+      - '**/*.md'
+      - 'site/**'
+      - 'assets/**'
+      - '.github/workflows/docs.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - '*.md'
+      - '**/*.md'
+      - 'site/**'
+      - 'assets/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  links:
+    name: docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: README status line
+        run: python3 scripts/readme-status.py --check
+      - name: Local links
+        run: python3 scripts/check-doc-links.py --all-docs

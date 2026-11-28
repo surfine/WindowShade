@@ -1,0 +1,37 @@
+name: Set up macOS
+description: Select the newest Xcode and, when asked, install the tools the test layers expect.
+
+inputs:
+  test-tools:
+    description: Install ripgrep and the jsonschema gate venv
+    required: false
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Select newest Xcode
+      shell: bash
+      run: |
+        # xcode-27 镜像同时装了 27.1（默认）和 27.2；本机开发用的是 Xcode 27 / Swift 6.4。
+        newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+        if [ -n "$newest" ]; then sudo xcode-select -s "$newest/Contents/Developer"; fi
+        xcodebuild -version
+        swift --version
+
+    - name: Sparkle is present
+      shell: bash
+      run: test -f prototype/Vendor/Sparkle.framework/Versions/B/Sparkle
+
+    - name: Install test tools
+      if: inputs.test-tools == 'true'
+      shell: bash
+      run: |
+        # 镜像没有预装 ripgrep；AppKit 套件用 rg 发现源文件，缺了会直接编译失败。
+        if ! command -v rg >/dev/null 2>&1; then
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install ripgrep
+        fi
+        # tests/run-part6-wire-tests.sh 要 jsonschema；Homebrew 的 Python 受 PEP 668 保护，
+        # 按 docs/DEVELOPMENT.md 建门禁 venv，脚本会自动使用 .build/gate-venv。
+        python3 -m venv .build/gate-venv
+        .build/gate-venv/bin/python -m pip install --quiet --disable-pip-version-check jsonschema

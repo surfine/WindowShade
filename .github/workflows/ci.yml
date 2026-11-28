@@ -1,49 +1,119 @@
-# 手动保留的编译检查。托管 runner 目前不可用（账户原因），因此不再在 push / pull_request 上自动运行，
-# 避免每次推送都出现与代码无关的红。日常门禁用本地脚本：
-#   scripts/local-gate.sh check   # 写证据到 .build/gate/
-# 这份 workflow 只在有可用 runner 时手动跑一次，作为“干净环境 + 另一台机器”的交叉验证。
-# 不签名、不发布；Sparkle.framework 在 prototype/Vendor 里，checkout 就能编。
+# WindowShade 的快速回路：每次推 main、每个 PR 都在托管 runner 上跑 L0/L1/L2。
+#
+# 分工：
+#   build   arm64 的 build.sh --check（编译、链接、本地化、隐私登记、文案）
+#   intel   x86_64 交叉编译（Intel 实验版随版发布，不能等发版才发现）
+#   unit    L1 单元脚本，3 片并行（scripts/local-gate.sh unit --shard N/3）
+#   appkit  L2 AppKit 离屏套件
+#
+# 只改文档／官网／素材时由 docs.yml 接手，不占 macOS runner。
+# L3/L4/L5（真机探针、虚拟机、签名发布）仍在本地，见 docs/testing.md。
+#
+# runner 用 xcode-27：镜像默认 Xcode 27.1，另装了 27.2；本机也是 27.2 / Swift 6.4。
+# 选到最新的 Xcode 后两边编译器一致，避免把版本差异当成回归。镜像没有预装 ripgrep，
+# 测试层由 .github/actions/setup-macos 装上。
 name: ci
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'prototype/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - '.github/workflows/ci.yml'
+      - '.github/actions/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'prototype/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'tools/**'
+      - '.github/workflows/ci.yml'
+      - '.github/actions/**'
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
-    runs-on: macos-26
-    timeout-minutes: 60
+  build:
+    name: build (arm64)
+    runs-on: xcode-27
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select newest Xcode
-        run: |
-          newest=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
-          if [ -n "$newest" ]; then sudo xcode-select -s "$newest/Contents/Developer"; fi
-          xcodebuild -version
-          swift --version
-          # Local development uses Xcode 27 / Swift 6.4. If the runner is older, the log above says so.
-
-      - name: Sparkle is present
-        run: test -f prototype/Vendor/Sparkle.framework/Versions/B/Sparkle
-
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-macos
       - name: build.sh --check (arm64)
         working-directory: prototype
         run: ./build.sh --check
 
-      # 岛的快速回归：令牌、六态、活动映射、形变接力。
-      - name: island motion and geometry
-        run: |
-          bash tests/run-notch-token-tests.sh
-          bash tests/run-island-motion-state-tests.sh
-          bash tests/run-notch-activity-motion-tests.sh
-          bash tests/run-island-transition-tests.sh
-
-      # 2026-11-04 起支持交叉编译 Intel 包（Diagnostics 采样器已加 arch 分支）；
-      # 1.0.21 起 Intel 包随版发布，这一步保证 x86_64 路径不烂掉。
+  intel:
+    name: build (x86_64)
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-macos
       - name: build.sh --check (x86_64 cross)
         working-directory: prototype
-        run: WINDOWSHADE_ARCH=x86_64 ./build.sh --check
+        env:
+          WINDOWSHADE_ARCH: x86_64
+        run: ./build.sh --check
+
+  unit:
+    name: unit (${{ matrix.shard }}/3)
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1', '2', '3']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-macos
+        with:
+          test-tools: 'true'
+      - name: unit shard ${{ matrix.shard }}/3
+        run: scripts/local-gate.sh unit --jobs 2 --shard ${{ matrix.shard }}/3
+      - name: Keep gate evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-unit-${{ matrix.shard }}-${{ github.run_attempt }}
+          path: .build/gate/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  appkit:
+    name: appkit
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-macos
+        with:
+          test-tools: 'true'
+      - name: Build the Metal library the notch tests read
+        run: |
+          mkdir -p .build/duo-metal
+          xcrun -sdk macosx metal -mmacosx-version-min=15.0 \
+            -fmodules-cache-path="$PWD/.build/module-cache" \
+            -c prototype/Effects/Duo.metal -o "$RUNNER_TEMP/Duo.air"
+          xcrun -sdk macosx metallib "$RUNNER_TEMP/Duo.air" -o .build/duo-metal/Duo.metallib
+      - name: AppKit suites
+        run: scripts/local-gate.sh appkit
+      - name: Keep gate evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gate-appkit-${{ github.run_attempt }}
+          path: .build/gate/
+          if-no-files-found: ignore
+          retention-days: 7
