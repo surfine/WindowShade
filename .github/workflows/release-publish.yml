@@ -1,0 +1,247 @@
+# Publish：在 release-candidate 产物通过人工 L3/L4/台前调度门禁后，按一次按钮完成发布。
+#
+# 顺序：下载候选产物 → 校验 SHA → 建立/更新 GitHub Release → 写 appcast 与 README 状态行 →
+# 部署 Cloudflare Pages → 更新 Homebrew tap → 核对线上清单与 Release 资产。
+#
+# 默认 dry_run=true：只生成并上传待发布的 appcast/README，不建 Release、不推送、不部署。
+# 第一次跑先 dry-run，确认清单与版本都对，再用 dry_run=false 正式发布。
+# environment: release 要配 required reviewers；自己触发、自己审批是允许的（不要开 Prevent self-review）。
+name: release-publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（例如 v1.0.23）'
+        required: true
+        type: string
+      candidate_run_id:
+        description: 'release-candidate 的 run id；留空则按 tag 的提交自动找最近一次成功 run'
+        required: false
+        default: ''
+        type: string
+      channel:
+        description: '发到哪个频道；先 beta，观察一天后再 stable'
+        required: true
+        default: beta
+        type: choice
+        options: [beta, stable]
+      phased:
+        description: '分批推送间隔（秒）；留空表示不分批'
+        required: false
+        default: '86400'
+        type: string
+      dry_run:
+        description: '只生成 appcast/README 供检查，不发布'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag }}
+  CHANNEL: ${{ inputs.channel }}
+  PHASED: ${{ inputs.phased }}
+  CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  publish:
+    name: publish
+    runs-on: xcode-27
+    timeout-minutes: 90
+    environment: release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-macos
+        with:
+          test-tools: 'true'
+
+      - name: Fetch Sparkle 2.10.0 tools
+        run: |
+          set -euo pipefail
+          SPARKLE_DIR="$(scripts/fetch-sparkle.sh)"
+          echo "WINDOWSHADE_SPARKLE_DIR=$SPARKLE_DIR" >> "$GITHUB_ENV"
+
+      - name: Resolve tag and candidate run
+        run: |
+          set -euo pipefail
+          case "$TAG" in v*) ;; *) echo "ERROR: tag 必须以 v 开头：$TAG" >&2; exit 1 ;; esac
+          VERSION="${TAG#v}"
+          git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          if ! git merge-base --is-ancestor "${TAG}^{commit}" HEAD; then
+            echo "ERROR: tag ${TAG} 不在 main 上；先把发布提交合进 main" >&2
+            exit 1
+          fi
+          [ -f "docs/releases/v${VERSION}.md" ] || { echo "ERROR: 缺少 docs/releases/v${VERSION}.md" >&2; exit 1; }
+          git show "${TAG}:prototype/Info.plist" > "$RUNNER_TEMP/tag-Info.plist"
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$RUNNER_TEMP/tag-Info.plist")
+          TAG_VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$RUNNER_TEMP/tag-Info.plist")
+          [ "$TAG_VERSION" = "$VERSION" ] || { echo "ERROR: tag ${TAG} 与 Info.plist 的 ${TAG_VERSION} 不一致" >&2; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+
+          RUN_ID="$CANDIDATE_RUN_ID"
+          if [ -z "$RUN_ID" ]; then
+            SHA=$(git rev-parse "${TAG}^{commit}")
+            gh run list --workflow=release-candidate.yml --limit 100 \
+              --json databaseId,headSha,conclusion,createdAt > "$RUNNER_TEMP/candidate-runs.json"
+            RUN_ID=$(python3 - "$SHA" "$RUNNER_TEMP/candidate-runs.json" <<'PY'
+          import json, sys
+          sha, path = sys.argv[1], sys.argv[2]
+          runs = json.load(open(path, encoding="utf-8"))
+          matches = [r for r in runs if r.get("headSha") == sha and r.get("conclusion") == "success"]
+          matches.sort(key=lambda r: r.get("createdAt", ""))
+          print(matches[-1]["databaseId"] if matches else "")
+          PY
+            )
+          fi
+          [ -n "$RUN_ID" ] || { echo "ERROR: 找不到 tag ${TAG} 对应的成功 release-candidate run" >&2; exit 1; }
+          echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          echo "PASS candidate run: $RUN_ID"
+
+      - name: Download candidate artifacts
+        run: |
+          set -euo pipefail
+          rm -rf dist
+          gh run download "$RUN_ID" -n release-artifacts -D dist
+          (cd dist && shasum -a 256 -c ./*.sha256)
+
+      - name: Generate appcast and README status
+        env:
+          WINDOWSHADE_SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          PY=.build/gate-venv/bin/python
+          CHANNEL_ARGS=()
+          if [ "$CHANNEL" = "beta" ]; then CHANNEL_ARGS=(--channel beta); fi
+          PHASED_ARGS=()
+          if [ -n "$PHASED" ]; then PHASED_ARGS=(--phased "$PHASED"); fi
+          "$PY" scripts/make-appcast.py \
+            --version "$VERSION" --build "$BUILD" \
+            --zip "dist/WindowShade-v${VERSION}.zip" \
+            --feed site/public/appcast.xml --out site/public/appcast.xml \
+            --notes "docs/releases/v${VERSION}.md" \
+            --sparkle-dir "$WINDOWSHADE_SPARKLE_DIR" \
+            ${CHANNEL_ARGS[@]+"${CHANNEL_ARGS[@]}"} ${PHASED_ARGS[@]+"${PHASED_ARGS[@]}"}
+          "$PY" scripts/make-appcast.py \
+            --version "$VERSION" --build "$BUILD" \
+            --zip "dist/WindowShade-v${VERSION}-intel.zip" \
+            --feed site/public/appcast-intel.xml --out site/public/appcast-intel.xml \
+            --notes "docs/releases/v${VERSION}.md" --intel \
+            --sparkle-dir "$WINDOWSHADE_SPARKLE_DIR" \
+            ${CHANNEL_ARGS[@]+"${CHANNEL_ARGS[@]}"} ${PHASED_ARGS[@]+"${PHASED_ARGS[@]}"}
+          python3 scripts/readme-status.py
+          git diff --stat
+
+      - name: Upload dry-run result
+        if: ${{ inputs.dry_run }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: publish-dry-run-${{ github.run_id }}
+          path: |
+            site/public/appcast.xml
+            site/public/appcast-intel.xml
+            README.md
+            README_CN.md
+            README_TW.md
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Create or update GitHub Release
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ASSETS="$RUNNER_TEMP/release-assets"
+          mkdir -p "$ASSETS"
+          cp "dist/WindowShade-v${VERSION}.zip" "dist/WindowShade-v${VERSION}.zip.sha256" \
+             "dist/WindowShade-v${VERSION}-intel.zip" "dist/WindowShade-v${VERSION}-intel.zip.sha256" \
+             "dist/WindowShade-v${VERSION}.dmg" "dist/WindowShade-v${VERSION}.dmg.sha256" "$ASSETS/"
+          cp site/public/appcast-intel.xml "$ASSETS/appcast-intel.xml"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSETS"/* --clobber
+          else
+            gh release create "$TAG" "$ASSETS"/* \
+              --title "WindowShade v${VERSION}" \
+              --notes-file "docs/releases/v${VERSION}.md"
+          fi
+
+      - name: Commit appcast and README status
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          git config user.name "WindowShade Release"
+          git config user.email "release@windowshade.aaronlau.me"
+          git add site/public/appcast.xml site/public/appcast-intel.xml README.md README_CN.md README_TW.md
+          if git diff --cached --quiet; then
+            echo "metadata already current"
+          else
+            git commit -m "release: v${VERSION}"
+            git push origin HEAD:main
+          fi
+
+      - name: Deploy Cloudflare Pages
+        if: ${{ !inputs.dry_run }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          cd site
+          npm ci
+          npm run deploy
+
+      - name: Update Homebrew tap
+        if: ${{ !inputs.dry_run }}
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARM_SHA=$(awk '{print $1}' "dist/WindowShade-v${VERSION}.zip.sha256")
+          INTEL_SHA=$(awk '{print $1}' "dist/WindowShade-v${VERSION}-intel.zip.sha256")
+          brew tap surfine/tap >/dev/null 2>&1 || brew tap-info surfine/tap >/dev/null 2>&1
+          TAP_DIR="$(brew --repository)/Library/Taps/surfine/homebrew-tap"
+          python3 scripts/update-homebrew-cask.py --file "$TAP_DIR/Casks/windowshade.rb" \
+            --version "$VERSION" --arm-sha "$ARM_SHA" --intel-sha "$INTEL_SHA"
+          brew style "$TAP_DIR/Casks/windowshade.rb"
+          brew audit --cask --strict --online surfine/tap/windowshade
+          git -C "$TAP_DIR" config user.name "WindowShade Release"
+          git -C "$TAP_DIR" config user.email "release@windowshade.aaronlau.me"
+          if git -C "$TAP_DIR" diff --quiet; then
+            echo "cask already current"
+          else
+            git -C "$TAP_DIR" add Casks/windowshade.rb
+            git -C "$TAP_DIR" commit -m "windowshade ${VERSION}"
+            git -C "$TAP_DIR" push \
+              "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/surfine/homebrew-tap.git" HEAD:main
+          fi
+
+      - name: Verify live feed and release assets
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ok=0
+          for _ in {1..12}; do
+            if curl -fsSL "https://windowshade.aaronlau.me/appcast.xml" \
+              | grep -q "<sparkle:version>${BUILD}</sparkle:version>"; then ok=1; break; fi
+            sleep 5
+          done
+          [ "$ok" = 1 ] || { echo "ERROR: 线上 arm64 appcast 还没出现 build ${BUILD}" >&2; exit 1; }
+          curl -fsSL "https://windowshade.aaronlau.me/appcast-intel.xml" \
+            | grep -q "<sparkle:version>${BUILD}</sparkle:version>" \
+            || { echo "ERROR: 线上 Intel appcast 没更新" >&2; exit 1; }
+          gh release view "$TAG" --json assets --jq '.assets[].name' | sort
+          mkdir -p verify
+          gh release download "$TAG" -p '*.zip' -p '*.dmg' -D verify
+          (cd verify && shasum -a 256 -c ../dist/*.sha256)

@@ -1,0 +1,190 @@
+# Release candidate：tag 推上来后，在托管 runner 上完成两个架构的 Developer ID 构建、
+# 公证、zip/DMG、候选 appcast 与发布关，把产物留成 artifact。不创建 Release、不部署站点。
+#
+# 之后由人跑 L3/L4 与台前调度门禁，再手动触发 release-publish.yml（environment: release 审批），
+# 才会上传 Release、更新 appcast、部署站点与 Homebrew。流程见 docs/releases/automation.md。
+name: release-candidate
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要构建的 tag（例如 v1.0.23）'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-candidate-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  candidate:
+    name: candidate
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-macos
+        with:
+          test-tools: 'true'
+
+      - name: Fetch Sparkle 2.10.0 tools
+        run: |
+          set -euo pipefail
+          SPARKLE_DIR="$(scripts/fetch-sparkle.sh)"
+          echo "WINDOWSHADE_SPARKLE_DIR=$SPARKLE_DIR" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/import-release-signing
+        with:
+          certificate-base64: ${{ secrets.DEVELOPER_ID_P12_BASE64 }}
+          certificate-password: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          notary-key-base64: ${{ secrets.NOTARY_KEY_P8_BASE64 }}
+          notary-key-id: ${{ secrets.NOTARY_KEY_ID }}
+          notary-issuer-id: ${{ secrets.NOTARY_ISSUER_ID }}
+          notary-apple-id: ${{ secrets.NOTARY_APPLE_ID }}
+          notary-team-id: ${{ secrets.NOTARY_TEAM_ID }}
+          notary-password: ${{ secrets.NOTARY_PASSWORD }}
+
+      - name: Ensure Rosetta for the Intel self-check
+        run: |
+          set -euo pipefail
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
+
+      - name: Check tag, version and release notes
+        run: |
+          set -euo pipefail
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' prototype/Info.plist)
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' prototype/Info.plist)
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "ERROR: tag $TAG 与 Info.plist 的版本 $VERSION 不一致" >&2
+            exit 1
+          fi
+          if [ ! -f "docs/releases/v${VERSION}.md" ]; then
+            echo "ERROR: 缺少 docs/releases/v${VERSION}.md" >&2
+            exit 1
+          fi
+          bash scripts/check-release-version.sh
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD=$BUILD" >> "$GITHUB_ENV"
+
+      - name: Build, notarize, zip and make DMG (arm64)
+        run: |
+          set -euo pipefail
+          cd prototype
+          ./build.sh --release
+          cd ..
+          bash scripts/notarize.sh .build/release/WindowShade.app
+          mkdir -p prototype/dist
+          ditto -c -k --sequesterRsrc --keepParent .build/release/WindowShade.app \
+            "prototype/dist/WindowShade-v${VERSION}.zip"
+          (cd prototype/dist && shasum -a 256 "WindowShade-v${VERSION}.zip" > "WindowShade-v${VERSION}.zip.sha256")
+          bash scripts/make-dmg.sh .build/release/WindowShade.app \
+            "prototype/dist/WindowShade-v${VERSION}.dmg"
+
+      - name: Build, notarize and zip (x86_64)
+        run: |
+          set -euo pipefail
+          cd prototype
+          WINDOWSHADE_ARCH=x86_64 ./build.sh --release
+          cd ..
+          bash scripts/notarize.sh .build/release-intel/WindowShade.app
+          ditto -c -k --sequesterRsrc --keepParent .build/release-intel/WindowShade.app \
+            "prototype/dist/WindowShade-v${VERSION}-intel.zip"
+          (cd prototype/dist && shasum -a 256 "WindowShade-v${VERSION}-intel.zip" > "WindowShade-v${VERSION}-intel.zip.sha256")
+
+      - name: Archive dSYMs
+        run: |
+          set -euo pipefail
+          ditto -c -k --keepParent .build/release/WindowShade.app.dSYM \
+            "prototype/dist/WindowShade-v${VERSION}.dSYM.zip"
+          ditto -c -k --keepParent .build/release-intel/WindowShade.app.dSYM \
+            "prototype/dist/WindowShade-v${VERSION}-intel.dSYM.zip"
+
+      - name: Generate signed appcast candidates
+        env:
+          WINDOWSHADE_SPARKLE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p candidate
+          cp site/public/appcast.xml candidate/appcast.xml
+          cp site/public/appcast-intel.xml candidate/appcast-intel.xml
+          PY=.build/gate-venv/bin/python
+          "$PY" scripts/make-appcast.py \
+            --version "$VERSION" --build "$BUILD" \
+            --zip "prototype/dist/WindowShade-v${VERSION}.zip" \
+            --feed candidate/appcast.xml --out candidate/appcast.xml \
+            --notes "docs/releases/v${VERSION}.md" \
+            --sparkle-dir "$WINDOWSHADE_SPARKLE_DIR"
+          "$PY" scripts/make-appcast.py \
+            --version "$VERSION" --build "$BUILD" \
+            --zip "prototype/dist/WindowShade-v${VERSION}-intel.zip" \
+            --feed candidate/appcast-intel.xml --out candidate/appcast-intel.xml \
+            --notes "docs/releases/v${VERSION}.md" --intel \
+            --sparkle-dir "$WINDOWSHADE_SPARKLE_DIR"
+
+      - name: Release gate (both architectures)
+        run: |
+          set -euo pipefail
+          bash scripts/release-gate.sh "prototype/dist/WindowShade-v${VERSION}.zip" \
+            --appcast candidate/appcast.xml \
+            --dmg "prototype/dist/WindowShade-v${VERSION}.dmg" \
+            2>&1 | tee candidate/release-gate-arm64.log
+          bash scripts/release-gate.sh "prototype/dist/WindowShade-v${VERSION}-intel.zip" \
+            --appcast candidate/appcast-intel.xml \
+            2>&1 | tee candidate/release-gate-intel.log
+
+      - name: Stage release artifacts
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p release-artifacts
+          cp prototype/dist/WindowShade-v"${VERSION}".zip* release-artifacts/ 2>/dev/null || true
+          cp prototype/dist/WindowShade-v"${VERSION}"-intel.zip* release-artifacts/ 2>/dev/null || true
+          cp prototype/dist/WindowShade-v"${VERSION}".dmg* release-artifacts/ 2>/dev/null || true
+          cp candidate/appcast.xml release-artifacts/appcast-candidate.xml 2>/dev/null || true
+          cp candidate/appcast-intel.xml release-artifacts/appcast-intel-candidate.xml 2>/dev/null || true
+          cp docs/releases/v"${VERSION}".md release-artifacts/release-notes.md 2>/dev/null || true
+          cp candidate/release-gate-*.log release-artifacts/ 2>/dev/null || true
+          ls -lh release-artifacts
+
+      - name: Upload release artifacts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-artifacts
+          path: release-artifacts/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload dSYMs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-dsym
+          path: |
+            prototype/dist/WindowShade-v${VERSION}.dSYM.zip
+            prototype/dist/WindowShade-v${VERSION}-intel.dSYM.zip
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Remove signing keychain
+        if: always()
+        run: |
+          security delete-keychain "${WINDOWSHADE_KEYCHAIN_PATH:-$RUNNER_TEMP/windowshade-signing.keychain-db}" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/developer-id.p12" "$RUNNER_TEMP/AuthKey.p8"

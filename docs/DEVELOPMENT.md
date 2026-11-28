@@ -350,6 +350,10 @@ cd prototype
 
 ## 发布流程
 
+> 2026-11-28 起，构建、签名、公证、zip/DMG、GitHub Release、appcast、站点与 Homebrew 已由
+> `.github/workflows/release-candidate.yml` + `release-publish.yml` 接管；secrets 配置、Release PR 与
+> 人工审批点见 [releases/automation.md](releases/automation.md)。下面保留手工流程，供回退与排障。
+
 带更新器以后，每个公开的包都会被已装的 App 当成新版本，所以规则比以前严：
 
 1. **每个公开的包都升 `CFBundleVersion`**（`prototype/Info.plist`，同时升 `CFBundleShortVersionString`）。不再移动已发布的 tag，不再 `--clobber`；

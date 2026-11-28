@@ -122,6 +122,10 @@ Dock 图标的热区也拿不到，探针按设计打成 FAIL 但组 verdict 仍
 包级门禁。发布关要求工作区干净；**证据目录里的 `summary.json` 要与 tag 指向的提交一致**。
 包内资源（尤其 `SpeakerEmbedding.mlmodelc`）按本机模型是否存在显式核对。
 
+2026-11-28 起，L5 的构建、签名、公证与发布由 `release-candidate.yml` + `release-publish.yml` 接管；
+台前调度门禁、L3/L4 真机证据与 `release` environment 的审批仍是人工。操作步骤见
+[releases/automation.md](releases/automation.md)。
+
 ## 失败时怎么记
 
 失败项、环境、复现步骤、最后核对日期写进 [known-failures.md](known-failures.md)。
