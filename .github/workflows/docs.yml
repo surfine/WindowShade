@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - name: README status line
         run: python3 scripts/readme-status.py --check
       - name: Local links

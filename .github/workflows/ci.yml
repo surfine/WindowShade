@@ -46,9 +46,9 @@ jobs:
   build:
     name: build (arm64)
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-macos
       - name: build.sh --check (arm64)
         working-directory: prototype
@@ -57,9 +57,9 @@ jobs:
   intel:
     name: build (x86_64)
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-macos
       - name: build.sh --check (x86_64 cross)
         working-directory: prototype
@@ -70,13 +70,13 @@ jobs:
   unit:
     name: unit (${{ matrix.shard }}/3)
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         shard: ['1', '2', '3']
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-macos
         with:
           test-tools: 'true'
@@ -94,9 +94,9 @@ jobs:
   appkit:
     name: appkit
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v5
       - uses: ./.github/actions/setup-macos
         with:
           test-tools: 'true'

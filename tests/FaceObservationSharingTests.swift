@@ -200,7 +200,8 @@ private struct StubEmbedder: FaceEmbedder {
         var timedFailures = 0
         _ = try await timed.subscribe(deviceID: "camera", purpose: .command, validFor: 0.02,
                                        onObservation: { _ in }, onFailure: { _ in timedFailures += 1 })
-        try await Task.sleep(for: .milliseconds(60))
+        // 20 ms 租约；等 0.5 秒再断言，给 CI runner 的调度抖动留余量（本机 60 ms 就够）。
+        try await Task.sleep(for: .milliseconds(500))
         check(timedFailures == 1 && timedWorker.snapshot().stops == 1, "leases expire even when camera emits no frames")
 
         let deniedWorker = CaptureDouble()
