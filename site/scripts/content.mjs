@@ -70,7 +70,7 @@ export const copy = {
 
     todayKicker: '今天的 WindowShade',
     todayTitle: '老动作之外，<br>WindowShade 还帮你看住每扇窗口。',
-    todayBody: '收起，窗口留在原处。看一眼，不用展开就看到它。置顶，它一直在最前面。侧拉，它靠在屏幕边随叫随到。收进刘海，桌面一下子空了，刘海替你看着它。窗口浏览，从 Dock 把它找出来。',
+    todayBody: '收起，窗口留在原处；不用展开，停在上面就能看一眼。要一直看就置顶，或者侧拉到屏幕边随叫随到。收进刘海后桌面一下子空了，有需要还能从 Dock 的窗口浏览里找出来。',
 
     glanceKicker: '看一眼',
     glanceTitle: '不用去了再回来，<br>停一下就能看一眼。',
@@ -114,7 +114,7 @@ export const copy = {
 
     notchKicker: '收进刘海',
     notchTitle: '刘海，<br>也能装窗口。',
-    notchIntro: '收进刘海默认关闭，在设置里打开。朝刘海甩一下标题栏，窗口缩小、飞进刘海，桌面一下子空了。刘海两边露出它的图标和个数；指针停上去，刘海往下展开成一排，点一下，它回到原处。',
+    notchIntro: '收进刘海默认关闭，在设置里打开。朝刘海甩一下标题栏，窗口缩小、飞进刘海，桌面一下子空了。刘海两边会露出它的图标和个数；指针停上去，刘海向下展开一排窗口，点一下就回到原处。',
     notchPoints: [
       ['一个入口，找回所有收着的窗口', '收进刘海的、卷帘条、侧拉的、带到每张桌面的窗口，都排在这一排里。点哪一格，哪一扇就回到原处。'],
       ['有变化，刘海告诉你', '收着的窗口标题变了，比如编译完成、下载好了，刘海短暂展开说一句就收回，格子上留一个点。一直在变的窗口只标点，不打扰你。'],
@@ -136,7 +136,7 @@ export const copy = {
     notchCaption: '网页示意，不会碰你电脑上的窗口。在 Mac 上是朝刘海甩一下标题栏，这里用按钮代替。',
     slideKicker: '侧拉',
     slideTitle: '侧拉一扇窗口，<br>靠在屏幕边随叫随到。',
-    slideIntro: '拖住窗口标题栏，移到屏幕侧边中段的箭头上。出现“松手侧拉”后松手，窗口就靠在边上、浮在前面。朝它靠的那一边甩一下，它收到屏幕边外，只留一个小把手；轻点把手，或在上面两指往里划，它就回来。拖住标题栏拉到屏幕中间，停下再松手，就回到普通窗口。',
+    slideIntro: '拖住窗口标题栏，移到屏幕侧边中段的箭头上。出现“松手侧拉”后松手，窗口就靠在边上、浮在前面。朝它靠的那一边甩一下，它收到屏幕边外，只留一个小把手；点一下把手，或在上面两指往里划，它就回来。拖住标题栏拉到屏幕中间，停下再松手，就回到普通窗口。',
     slidePoints: [
       ['还是那扇窗口', '收起、拉出都是真窗口带着速度滑，不截图、不最小化，也不会把整个应用藏起来。'],
       ['每张桌面都拉得出来', '换到别的桌面，把手跟着你；拉出来的是它此刻的画面，点一下就回到它那里。'],
@@ -208,7 +208,7 @@ export const copy = {
       ['⌃ ⌘ ←→↑↓', '左半屏、右半屏、变小一级、变大一级'],
     ],
     shortcutNotes: [
-      '1.0.22 起新装的带上面这几组，从 1.0.15 及以前升级上来的也保留。1.0.16 到 1.0.21 之间装上的一项都没有，可以在“设置 → 快捷键”里自己录，也可以一键换上 Rectangle 那一套。',
+      '1.0.22 起新装的带上面这几组，从 1.0.15 及以前升级上来的也保留。1.0.16 到 1.0.21 之间装上的一项都没有。需要的话可以在“设置 → 快捷键”里自己录，也能一键换上 Rectangle 那一套。',
       '另有 7 个动作，在“快捷指令”、聚焦搜索和 Siri 里都能用。比如收起或展开当前窗口、全部展开、置顶或取消置顶当前窗口。',
     ],
 
@@ -218,8 +218,8 @@ export const copy = {
 
     faqTitle: '下载之前，你可能会问',
     faqs: [
-      ['我的 Mac 能用吗？', '要 macOS 15 以上。Apple Silicon 用主下载包。Intel 从 1.0.21 起有单独的实验包。1.0.23 起在 2017 MacBook 上实测过：看一眼进了卡顿预算，收起、展开与窗口浏览仍超预算，属实验版。刷脸解锁、声纹和合盖效果在 Intel 上关闭。还在 macOS 14 的，继续用 1.0.16。收起、看一眼和手势都不用特别的硬件；合盖效果需要带铰链传感器的 MacBook。'],
-      ['要什么权限？', '两项，一项必需、一项可选。辅助功能（必需）：找到、移动、恢复窗口。屏幕录制（可选）：开了，看一眼、窗口浏览和置顶预览里能看到窗口的实时画面；不开也能用，预览会改成图标和标题。“屏幕录制”只是系统给这个权限起的名字，画面不会离开你的电脑。用着用着辅助功能被关掉了，它会提醒你。'],
+      ['我的 Mac 能用吗？', '要 macOS 15 以上。Apple Silicon 用主下载包；Intel 从 1.0.21 起有单独的实验包。1.0.23 起在 2017 款 MacBook 上实测过：“看一眼”已达到流畅标准（卡顿预算），收起、展开与窗口浏览仍未达标，属实验版。刷脸解锁、声纹和合盖效果在 Intel 上关闭。还在 macOS 14 的，继续用 1.0.16。收起、看一眼和手势都不用特别的硬件；合盖效果需要带铰链传感器的 MacBook。'],
+      ['要什么权限？', '两项，一项必需、一项可选。辅助功能（必需）用来找到、移动和恢复窗口。屏幕录制（可选）开启后，“看一眼”、窗口浏览和置顶预览能显示窗口的实时画面；不开也能用，预览会改成图标和标题。“屏幕录制”只是系统给这个权限起的名字，画面不会离开你的电脑。用着用着辅助功能被关掉了，它会提醒你。'],
       ['看一眼和手势会动我的窗口吗？', '看一眼不会。手势只在你松手、而且小浮窗的进度条走满时才动窗口；往回拉就取消。'],
       ['窗口浏览会动我的窗口吗？', '不会，除非你按下卡片上的按钮。动手之前，它还会再确认一次“就是这一扇窗口”，确认不了就不做。'],
       ['没有刘海的 Mac 也能收进刘海吗？', '能。外接显示器上，菜单栏正中有一个看不见的刘海。它平时不露面，收着窗口时才显出来；朝它甩一下，同样收得进去。'],
@@ -290,7 +290,7 @@ export const copy = {
 
     todayKicker: 'WindowShade today',
     todayTitle: 'Beyond the old gesture,<br>WindowShade keeps track of every window.',
-    todayBody: 'Roll up, and a window stays where it was. Glance, and you see it without unrolling. Pin, and it stays in front. Slide Over, and it waits at the screen edge. Tuck it into the notch, and the notch keeps an eye on it. Browse, and you find it from the Dock.',
+    todayBody: 'Roll a window up to keep its place, or rest on the bar to glance without unrolling. Pin it to keep it in front, or use Slide Over to park it at the screen edge. You can also tuck windows into the notch to clear your desk, and find any window straight from the Dock.',
 
     glanceKicker: 'Glance',
     glanceTitle: 'No round trip.<br>Just rest and glance.',
@@ -334,7 +334,7 @@ export const copy = {
 
     notchKicker: 'Tuck into the notch',
     notchTitle: 'The notch<br>can hold windows.',
-    notchIntro: 'Tucking into the notch is off until you turn it on in Settings. Flick a title bar toward the notch and the window shrinks and flies into it, clearing your desk. Its icon and a count show beside the notch; rest the pointer there and the notch opens into a row. Click one and it goes back where it was.',
+    notchIntro: 'Tucking into the notch is off until you turn it on in Settings. Flick a title bar toward the notch and the window shrinks into it, clearing your desk. Its icon and count show beside the notch; rest the pointer there to see the row, and click a window to put it back.',
     notchPoints: [
       ['One place for every put-away window', 'Windows tucked into the notch, rolled-up bars, Slide Over and windows on every desktop all sit in that row. Click a card and that window goes back where it was.'],
       ['The notch tells you when something changes', 'When a tucked window’s title changes, say a build finishes or a download completes, the notch opens briefly to say so, then leaves a dot on its card. Windows that change all the time only get the dot.'],
@@ -428,7 +428,7 @@ export const copy = {
       ['⌃ ⌘ ←→↑↓', 'Left half, right half, one size down, one size up'],
     ],
     shortcutNotes: [
-      'New setups from 1.0.22 on come with the ones above, and so do setups upgraded from 1.0.15 or earlier. Setups first installed with 1.0.16 to 1.0.21 have none; record your own in Settings → Shortcuts, or bring Rectangle’s key set over in one click.',
+      'New setups from 1.0.22 on come with the ones above, and so do setups upgraded from 1.0.15 or earlier. Setups first installed with 1.0.16 to 1.0.21 have none. Record your own in Settings → Shortcuts, or bring Rectangle’s key set over in one click.',
       'There are also 7 actions for Shortcuts, Spotlight and Siri, such as Roll Up or Unroll Front Window, Unroll All, and Pin or Unpin Front Window.',
     ],
 
@@ -438,8 +438,8 @@ export const copy = {
 
     faqTitle: 'Before you download',
     faqs: [
-      ['Will it work on my Mac?', 'You need macOS 15 or later. Apple Silicon uses the main download. From 1.0.21, Intel has its own experimental package. Since 1.0.23 it has been measured on a 2017 MacBook: Glance is inside the budget, while roll-up, unfold and the window browser are still over, so it stays experimental. Face unlock, voiceprint and the lid effect are off on Intel. If you’re still on macOS 14, stay on 1.0.16. Rolling up, Glance and the title-bar gestures don’t need any special hardware. The lid-following desktop effect needs a MacBook with a hinge sensor.'],
-      ['What permissions does it need?', 'Two: one required, one optional. Accessibility (required): finding, moving and restoring windows. Screen Recording (optional): turn it on to see live window pictures in Glance, in window browsing and in pinned previews; leave it off and WindowShade still works, with previews showing icons and titles instead. “Screen Recording” is just the name the system gives that permission. Nothing leaves your Mac. If Accessibility gets turned off while the app is running, it tells you.'],
+      ['Will it work on my Mac?', 'You need macOS 15 or later. Apple Silicon uses the main download. From 1.0.21, Intel has its own experimental package. Since 1.0.23 it has been measured on a 2017 MacBook: Glance meets Apple’s smoothness target (hitch budget), while roll-up, unfold and the window browser still exceed it, so it stays experimental. Face unlock, voiceprint and the lid effect are off on Intel. If you’re still on macOS 14, stay on 1.0.16. Rolling up, Glance and the title-bar gestures don’t need any special hardware. The lid-following desktop effect needs a MacBook with a hinge sensor.'],
+      ['What permissions does it need?', 'Two: one required, one optional. Accessibility (required) lets WindowShade find, move and restore windows. Screen Recording (optional) lets you see live window pictures in Glance, window browsing and pinned previews; leave it off and WindowShade still works, showing icons and titles instead. “Screen Recording” is just the system name for that permission; nothing leaves your Mac. If Accessibility gets turned off while the app is running, it tells you.'],
       ['Do glances and gestures move my windows?', 'A glance never does. A gesture moves a window only when you let go with the panel’s track full; pull back to cancel.'],
       ['Can I use the notch without a notch?', 'Yes. On an external display there’s an invisible notch in the middle of the menu bar: it stays out of sight until a window is tucked into it, and flicking toward it works the same.'],
       ['How is Slide Over different from pinning?', 'Pinning just keeps a window in front, where it is. Slide Over docks it at the screen edge: pull it out when you need it and tuck it away when you don’t, from any desktop.'],
