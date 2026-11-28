@@ -130,7 +130,7 @@ WindowShade changes one system setting: the Dock’s minimize effect. When it ne
 
 ## In development
 
-The current codebase is **1.0.23** (latest shipped download is **1.0.22**), and everything described above is in it. This version finishes the Intel performance pass on a real 2017 MacBook: Glance now meets Apple’s smoothness target (hitch budget), and roll-up and unfold are 3.5–5× faster, but browser close and glance-hide are slower than in the branch measurement and everything except Glance is still over budget, so the Intel build stays experimental. It also fixes the window browser clipping the last line of a document when scroll bars are always shown. [Release notes](docs/releases/v1.0.23.md)
+The current download is **1.0.23**, and everything described above is in it. This version finishes the Intel performance pass on a real 2017 MacBook: Glance now meets Apple’s smoothness target (hitch budget), and roll-up and unfold are 3.5–5× faster, but browser close and glance-hide are slower than in the branch measurement and everything except Glance is still over budget, so the Intel build stays experimental. It also fixes the window browser clipping the last line of a document when scroll bars are always shown. [Release notes](docs/releases/v1.0.23.md)
 
 What comes next is **WindowShade 2**: your Mac’s windows taking direction, and answering to the devices at hand. The notch’s new look and gestures ship in 1.0.19; the conductor, remote and coding sessions remain behind a preview switch, not shown in Settings and not running:
 
