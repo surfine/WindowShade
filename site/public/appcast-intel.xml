@@ -8,6 +8,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <language>zh-Hans</language>
 
     <item>
+      <title>1.0.23</title>
+      <pubDate>Sat, 28 Nov 2026 21:37:34 +0000</pubDate>
+      <sparkle:version>20261129.01</sparkle:version>
+      <sparkle:shortVersionString>1.0.23</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.0.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>beta</sparkle:channel>
+      <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
+      <sparkle:informationalUpdate>
+        <sparkle:belowVersion>17</sparkle:belowVersion>
+      </sparkle:informationalUpdate>
+      <link>https://github.com/surfine/WindowShade/releases/tag/v1.0.23</link>
+      <description><![CDATA[Intel 实验版在 2017 MacBook（MacBook10,1，Core m3-7Y32）上两轮实测：收起 507–514 → 142–155 ms/s，展开 598–605 → 120–175，窗口浏览打开 412–414 → 345–352，看一眼 7.7–11.5 → 3.8–4.6（这一类进了 Apple 卡顿预算）；窗口浏览关闭 21–26 → 87–97（每次多一帧，退步），glance-hide 5.7–6.4 仍超。收起、展开、窗口浏览开关与 glance-hide 仍超预算；与分支上 53c3d5d49 的量测相比 close／hide 退步，原因尚未定位。Intel 版仍属实验版。]]></description>
+      <enclosure url="https://github.com/surfine/WindowShade/releases/download/v1.0.23/WindowShade-v1.0.23-intel.zip" length="11304560" type="application/octet-stream" sparkle:edSignature="fDIar93hIQ4JpN9cUOmDx5Mr9aRMqgfcs1j5wYdAlWByY2vYU0uZxtjR3Ho263hlcJIfZjxCaFVlJfvMZes5DQ=="></enclosure>
+    </item>
+
+    <item>
       <title>1.0.22</title>
       <pubDate>Mon, 16 Nov 2026 01:09:45 +0000</pubDate>
       <sparkle:version>20261115.01</sparkle:version>
@@ -32,8 +48,7 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <enclosure url="https://github.com/surfine/WindowShade/releases/download/v1.0.21/WindowShade-v1.0.21-intel.zip" length="11116094" type="application/octet-stream" sparkle:edSignature="hrDMX0u1pOYCpB7lQvHL4ddNAdDI6GRJ9Inkebb/E9SEi6qLNdVSQoaRbxI0ffuUV5ZccYESv9Zi32IwqLmOCA=="></enclosure>
     </item>
   </channel>
-</rss>
-<!-- sparkle-signatures:
-edSignature: 4PDBdriP6ekIDfEvkd6siKHYHvE19js9hKirC/hGSprmJYjCjGdge+aRfSGq1jzJPjyAe37wpBQ0CthwxmilBA==
-length: 2657
+</rss><!-- sparkle-signatures:
+edSignature: 8EFEEFnd2GMSBf6Dma9Bpyyif32Iggz13ov13xGkEqPrJ/Socbm6JB+SjCsJLNF3aMk5xnrTlkzKT5qX8P+XBQ==
+length: 4181
 -->
