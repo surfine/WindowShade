@@ -617,4 +617,6 @@ M5 这段时间被别的任务占着（load 5），绝对数不准，改做同�
 browser-open 剩下的主要是每次新建面板＋第一次排版（`update` 里的 layoutSubtreeIfNeeded，每次约 30 ms）——同一轮显示前怎样都要付，只有预热常驻面板（拿静置内存换）或简化视图树（画面会变）能消掉。`refreshHelperMap` 对每个 App 问 isTerminated（同步 XPC，每次约 13 ms），挪到后台会让紧接着那段用旧的对照表，没做。
 既有问题（改动前的 HEAD 一样）：`--notch` 的「标题变了刘海短暂展开」在 M5 上失败（MacBook 上过）；`run-notch-minimal-tests`／`run-notch-token-tests` 的弹簧令牌断言失败。
 
-**2026-11-29：1.0.23 首发。** 这一节的 20 个提交按序 cherry-pick 进 main 的 `integrate/1.0.23-intel`，没有手工解冲突（窗口浏览那两处自动合并后逐行核过 main 的「始终显示滚动条」修正仍在）。到首发时 MacBook10,1 不在线（SSH 192.168.5.21 超时），**1.0.23 这个 build 没有真机数字**；发布说明和卡顿账里引用的是上表 `53c3d5d49` 那次量测，构建号 20261116.01，且不含 main 带进来的滚动条修正。要看 1.0.23 自己的一行，等机器回来跑 `scripts/intel-floor.sh user@host`。
+**2026-11-29：1.0.23 首发实测。** 这一节的 20 个提交按序 cherry-pick 进 main，没有手工解冲突（窗口浏览那两处自动合并后逐行核过 main 的「始终显示滚动条」修正仍在）。1.0.23 在 MacBook10,1 上重跑两轮（桌面干净、hide methods minimized=20、Screen Recording 开、load 5.4／2.8）：fold 142–155、unfold 120–175、browser-open 345–352、browser-close 87–97、glance-show 3.8–4.6、glance-hide 5.7–6.4。
+
+fold／unfold／browser-open 与本节 `53c3d5d49` 的 131–133／119–170／352–356 在同一条线；browser-close 与 glance-hide 退步（7.1–7.4 → 87–97、0.5 → 5.7–6.4），browser-close 每次多一帧约 33 ms。退步在 main 上晚于分支的弹簧与滚动条改动之后才出现，尚未定位；本版照实记录，不把它算成这一节修正的收益。

@@ -10,7 +10,11 @@
 - Intel 真机用 `scripts/intel-floor.sh user@host`（编 x86_64 包、传过去、跑两遍 hitch 和静置能耗，各记一行）。
 - 2026-11-23 起的 MacBook10,1 行：那台机器开着「减少动态效果」（`com.apple.universalaccess reduceMotion = 1`），收起不播 Metal 卷帘、没有 present-* 两类；探针单窗口 fixture 第 1 轮之后都走最小化（focus handoff 判 stay-minimize）。和 11-22 那两行不是同一条路径，不能直接比。同一次的静置能耗：CPU 中位 0.07%、phys_footprint 29–31 MB。
 - 2026-11-23 的 M5 browser-open 比 11-23 早先那两行高一倍（455–460 vs 196–226 ms/s）：同一台机器，原因未查证，可能是当时桌面上开着的 App 与窗口不同（新尺下 refreshPanel 每次打开 17 次）。比较时只和同一天、同一桌面状态的基线比。
-- **1.0.23（build 20261129.01）没有在 MacBook10,1 或 M5 上重跑。** 下表 2026-11-23 的最后两行（`53c3d5d49`）是同一批 Intel 修正最后一次真机量测，构建号仍是 20261116.01；合入 main 时还带进了 main 上的窗口浏览滚动条修正，所以不能把任何一行当成本版的数字。要记 1.0.23 的帐，用 `scripts/intel-floor.sh user@host`（MacBook）或 `scripts/perf-report.sh --host`（本机）重新跑。
+- **1.0.23（build 20261129.01）在 MacBook10,1 重跑了两轮（2026-11-29）：** 桌面干净、hide methods minimized=20、Screen Recording 开（与 11-23 的 `53c3d5d49` 同路径），load 5.4／2.8。
+- 两轮：fold 142–155、unfold 120–175、browser-open 345–352、browser-close 87–97、glance-show 3.8–4.6（进预算）、glance-hide 5.7–6.4。
+- 与 `53c3d5d49` 相比，fold／unfold／browser-open 在同一条线（131–133／119–170／352–356），但 browser-close 由 7.1–7.4 退到 87–97、glance-show 由 1.9 退到 3.8–4.6、glance-hide 由 0.5 退到 5.7–6.4。browser-close 每次多一帧约 33 ms；退步在 main 上晚于分支的弹簧／滚动条改动之后才出现，尚未定位，本版照实记。
+- 同一晚另量了 Screen Recording 关的两轮（桌面干净）：fold 163–167、unfold 204–250、browser-open 347–354、browser-close 89–99、glance-show 8.4–11、glance-hide 7.3；与上表不是同一条路径，不混比。
+- 量测时 load 5.4 那一轮的 unfold 175.3 明显高于 load 2.8 的 120.3；要复量请等 load < 2，而不是脚本默认的 < 6。
 
 | 日期 | 版本 (build) 提交 | 机器 | 刷新率 | 对照预算 | 各类 ratio/worst |
 | --- | --- | --- | --- | --- | --- |
@@ -49,3 +53,5 @@
 | 2026-11-23 | 1.0.22.1 (build 20261116.01) 7cd367750 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close | fold 172.3/252; unfold 627.4/289; browser-open 364.8/437; browser-close 5.2/36; glance-show 0.5/17; glance-hide 0.5/17 |
 | 2026-11-23 | 1.0.22.1 (build 20261116.01) 53c3d5d49 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close | fold 133.0/219; unfold 118.6/51; browser-open 355.8/301; browser-close 7.4/36; glance-show 1.9/33; glance-hide 0.5/17 |
 | 2026-11-23 | 1.0.22.1 (build 20261116.01) 53c3d5d49 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close | fold 130.6/165; unfold 169.7/283; browser-open 351.8/370; browser-close 7.1/35; glance-show 1.9/33; glance-hide 0.5/17 |
+| 2026-11-29 | 1.0.23 (build 20261129.01) 26729a65 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-hide | fold 142.3/212; unfold 175.3/295; browser-open 351.9/246; browser-close 96.6/58; glance-show 3.8/33; glance-hide 5.7/24 |
+| 2026-11-29 | 1.0.23 (build 20261129.01) 26729a65 | MacBook10,1 · Intel Core m3-7Y32 · macOS 26.7.3 · x86_64 build | 60 Hz | 超预算：fold、unfold、browser-open、browser-close、glance-hide | fold 154.7/307; unfold 120.3/67; browser-open 344.7/379; browser-close 87.3/54; glance-show 4.6/33; glance-hide 6.4/25 |
