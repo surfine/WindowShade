@@ -74,6 +74,29 @@ jobs:
           SPARKLE_DIR="$(scripts/fetch-sparkle.sh)"
           echo "WINDOWSHADE_SPARKLE_DIR=$SPARKLE_DIR" >> "$GITHUB_ENV"
 
+      - name: Check publish secrets
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          required=(SPARKLE_PRIVATE_KEY)
+          if [ "$DRY_RUN" != "true" ]; then
+            required+=(CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID HOMEBREW_TAP_TOKEN)
+          fi
+          missing=()
+          for name in "${required[@]}"; do
+            eval "value=\${$name}"
+            [ -n "$value" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "ERROR: 缺 secrets：${missing[*]}（见 docs/releases/automation.md）" >&2
+            exit 1
+          fi
+
       - name: Resolve tag and candidate run
         run: |
           set -euo pipefail
@@ -206,6 +229,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         env:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
           set -euo pipefail
           ARM_SHA=$(awk '{print $1}' "dist/WindowShade-v${VERSION}.zip.sha256")

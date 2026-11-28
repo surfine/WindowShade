@@ -337,7 +337,18 @@ def main() -> int:
         fail(f"zip 的 build 是 {got_build}，不是 {args.build}")
 
     summary = summary_from_notes(args.notes, args.intel, version)
-    pub_date = args.pub_date or email.utils.format_datetime(datetime.now(timezone.utc))
+    feed = unsigned_feed(args.feed.read_text(encoding="utf-8"))
+    # 同一 build 重跑时沿用原条目的 pubDate，避免重试把清单和签名无谓地改一遍。
+    existing = re.search(
+        rf"(?s)<item>.*?<sparkle:version>{re.escape(args.build)}</sparkle:version>.*?</item>",
+        feed,
+    )
+    existing_pub = None
+    if existing:
+        match = re.search(r"<pubDate>(.*?)</pubDate>", existing.group(0), re.S)
+        if match:
+            existing_pub = match.group(1).strip() or None
+    pub_date = args.pub_date or existing_pub or email.utils.format_datetime(datetime.now(timezone.utc))
     url = f"{GITHUB}/releases/download/v{version}/WindowShade-v{version}"
     url += "-intel.zip" if args.intel else ".zip"
 
@@ -345,7 +356,6 @@ def main() -> int:
     key = read_key(args.key_file)
     verify_key(key, str(plist.get("SUPublicEDKey", "")))
     signature = zip_signature(sparkle, key, args.zip)
-    feed = unsigned_feed(args.feed.read_text(encoding="utf-8"))
     item = item_block(
         version=version,
         build=args.build,

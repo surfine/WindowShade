@@ -54,6 +54,8 @@ runs:
         NOTARY_PROFILE: ${{ inputs.notary-profile }}
       run: |
         set -euo pipefail
+        : "${CERT_BASE64:?缺 DEVELOPER_ID_P12_BASE64（见 docs/releases/automation.md）}"
+        : "${CERT_PASSWORD:?缺 DEVELOPER_ID_P12_PASSWORD}"
         KEYCHAIN="$RUNNER_TEMP/windowshade-signing.keychain-db"
         KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
         security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"

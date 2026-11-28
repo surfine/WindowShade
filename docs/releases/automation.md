@@ -176,7 +176,7 @@ Actions → `release-publish` → Run workflow：
 | `phased` | `86400`（或留空） |
 | `dry_run` | `true` |
 
-在 `release` environment 上 approve。dry-run 会下载候选产物、核对 SHA、生成并签名 appcast、更新三份 README 状态行，然后上传 `publish-dry-run-<run-id>` artifact；**不建 Release、不推送、不部署**。下载 artifact 检查新条目、版本号、build、edSignature 与 README 状态行。
+在 `release` environment 上 approve。dry-run 会下载候选产物、核对 SHA、生成并签名 appcast、更新三份 README 状态行，然后上传 `publish-dry-run-<run-id>` artifact；**不建 Release、不推送、不部署**。下载 artifact 检查新条目、版本号、build、edSignature 与 README 状态行。dry-run 只要求 `SPARKLE_PRIVATE_KEY`；Cloudflare/Homebrew 的三个 secret 只在 `dry_run=false` 时检查。
 
 ### 6. beta
 
