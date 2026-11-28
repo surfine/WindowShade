@@ -574,7 +574,10 @@ final class WindowBrowserContentView: NSView, NSSearchFieldDelegate, NSTextViewD
             bounds: NSRect(origin: .zero, size: bounds.size),
             style: style, recordCount: records.count, mode: mode, params: params,
             maximumColumns: maximumColumns)
-        let documentWidth = max(2, plan.listRect.width)
+        // 文档宽度跟滚动视图的实际内容宽度走：系统设成“始终显示滚动条”时，
+        // 内容宽度会比 listRect 少一条滚动条的宽度；沿用 listRect 会让行右侧被裁掉。
+        let viewportWidth = scrollView.contentSize.width
+        let documentWidth = max(2, viewportWidth > 1 ? viewportWidth : plan.listRect.width)
         let documentHeight = max(2, plan.documentHeight)
         collectionView.frame = NSRect(x: 0, y: 0, width: documentWidth, height: documentHeight)
         tableView.frame = NSRect(x: 0, y: 0, width: documentWidth, height: documentHeight)
