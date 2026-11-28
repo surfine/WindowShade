@@ -14,7 +14,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:shortVersionString>1.0.23</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <sparkle:channel>beta</sparkle:channel>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
       <sparkle:informationalUpdate>
         <sparkle:belowVersion>17</sparkle:belowVersion>
@@ -55,6 +54,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: u/XkePiEEePeErHm+rzqoJO6A+jhPlzjCJWtiaxovfbunDsyYV/kDBmguZYWozAPhWUBEL+We5Qg757JphhFBg==
-length: 5034
+edSignature: 3OZWUPQrxV1ebOnFdH+xNkltU0qdlUt/eG4H4VgjUYPADMS5Dy2DrlC/D7Gl5L1fxXTgmecppOVSlfG7nPW/Aw==
+length: 4988
 -->

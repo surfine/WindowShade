@@ -13,7 +13,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
       <sparkle:version>20261129.01</sparkle:version>
       <sparkle:shortVersionString>1.0.23</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.0.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>beta</sparkle:channel>
       <sparkle:phasedRolloutInterval>86400</sparkle:phasedRolloutInterval>
       <sparkle:informationalUpdate>
         <sparkle:belowVersion>17</sparkle:belowVersion>
@@ -49,6 +48,6 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 8EFEEFnd2GMSBf6Dma9Bpyyif32Iggz13ov13xGkEqPrJ/Socbm6JB+SjCsJLNF3aMk5xnrTlkzKT5qX8P+XBQ==
-length: 4181
+edSignature: Dqcy1g87Mywgg1QAvD4HBSdpjFx6+8s2YAyIuUkSPhMyMpYCc4aX5WNTPFHKKyIazCLhjE/uZvmYB17gu5SnAw==
+length: 4135
 -->
