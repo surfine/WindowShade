@@ -90,8 +90,18 @@ runs:
         if [ -n "$NOTARY_KEY_BASE64" ]; then
           KEY="$RUNNER_TEMP/AuthKey.p8"
           printf '%s' "$NOTARY_KEY_BASE64" | base64 -D > "$KEY"
-          xcrun notarytool store-credentials "$NOTARY_PROFILE" --keychain "$KEYCHAIN" \
-            --key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"
+          if [ -z "$NOTARY_KEY_ID" ]; then
+            echo "ERROR: 有 NOTARY_KEY_P8_BASE64 但缺 NOTARY_KEY_ID" >&2
+            exit 1
+          fi
+          if [ -n "$NOTARY_ISSUER_ID" ]; then
+            xcrun notarytool store-credentials "$NOTARY_PROFILE" --keychain "$KEYCHAIN" \
+              --key "$KEY" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID"
+          else
+            # Individual API key 没有 issuer；Team key 需要另设 NOTARY_ISSUER_ID，否则 401。
+            xcrun notarytool store-credentials "$NOTARY_PROFILE" --keychain "$KEYCHAIN" \
+              --key "$KEY" --key-id "$NOTARY_KEY_ID"
+          fi
           rm -f "$KEY"
         elif [ -n "$NOTARY_APPLE_ID" ] && [ -n "$NOTARY_PASSWORD" ] && [ -n "$NOTARY_TEAM_ID" ]; then
           xcrun notarytool store-credentials "$NOTARY_PROFILE" --keychain "$KEYCHAIN" \
