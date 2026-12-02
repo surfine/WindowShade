@@ -328,7 +328,7 @@ struct AwayList: Equatable, Sendable {
     init?(_ summary: AwaySummary.Summary) {
         guard !summary.items.isEmpty else { return nil }
         cells = summary.items.enumerated().map { Cell(id: Self.idBase + UInt32($0.offset), item: $0.element) }
-        omitted = max(0, summary.omitted)
+        omitted = summary.omitted
     }
 
     var isEmpty: Bool { cells.isEmpty }

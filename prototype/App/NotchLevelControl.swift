@@ -201,8 +201,6 @@ final class NotchLevelControl {
     private var deviceCache: [AudioObjectID: (volume: Bool, mute: Bool)] = [:]
     private var keyboard: (client: NSObject, id: UInt64)?
     private var keyboardProbed = false
-    /// 只在有画面接键盘灯时才去探它（LV3 之前没有，不碰那个私有桥）。
-    var wantsKeyboardLight = false
 
     init() {
         let handle = dlopen("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices", RTLD_LAZY)
@@ -234,7 +232,6 @@ final class NotchLevelControl {
         if setBrightness != nil, let display = Self.builtInDisplay(), readBrightness(display) != nil {
             caps.brightness = true
         }
-        if wantsKeyboardLight { caps.keyboardLight = keyboardClient().flatMap { readKeyboard($0) } != nil }
         return caps
     }
 

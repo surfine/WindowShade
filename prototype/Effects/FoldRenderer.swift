@@ -10,8 +10,6 @@ import MetalKit
     var titleFraction: Float = 0
     var windowMode = false
     var opacity: Float = 1
-    var motionX: Float = 0
-    var motionY: Float = 0
     var preset: DuoPreset = .shade
   }
   let view: MTKView
@@ -324,7 +322,7 @@ import MetalKit
   func metricFields() -> [String: Double?] {
     func p95(_ values: [Double]) -> Double? {
       let a = values.sorted()
-      return a.isEmpty ? nil : a[min(a.count - 1, Int(Double(a.count) * 0.95))]
+      return a.isEmpty ? nil : a[Int(Double(a.count) * 0.95)]
     }
     func rate(_ count: Int, _ values: [Double]) -> Double? {
       guard count >= 2 else { return nil }
@@ -385,7 +383,7 @@ import MetalKit
         parameters.progress, parameters.titleFraction, parameters.windowMode ? 1 : 0,
         parameters.opacity),
       SIMD4<Float>(o.focal, o.defocus, o.dim, o.baseBlur),
-      SIMD4<Float>(o.angle, parameters.motionX, parameters.motionY, 0),
+      SIMD4<Float>(o.angle, 0, 0, 0),
       SIMD4<Float>(Float(rect.minX), Float(rect.minY), Float(rect.width), Float(rect.height)),
       SIMD4<Float>(Float(drawable.texture.width), Float(drawable.texture.height), 0, 0),
     ]
@@ -407,10 +405,9 @@ import MetalKit
       onFailure?(EffectError.unavailable(WSL10n.text("fold.err.opticalTexture", zh: "光学纹理分配失败")))
       return
     }
-    let hasMotion = hypot(parameters.motionX, parameters.motionY) > 0.0001
     // 这一帧自己重建的 page 键；完成回调只确认它。
     var rebuiltPageKey: FoldPageKey?
-    if parameters.progress > 0 || hasMotion {
+    if parameters.progress > 0 {
       // The page pyramid carries the defocus: one base level plus generated mips, so the
       // wide part of the blur is a filtered fetch instead of a disk of taps.
       // PERF-06：page 与 mipmap 只在源内容或采样范围真的变了时才重建。progress／标题比例／

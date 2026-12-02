@@ -11,8 +11,8 @@ import QuartzCore
 /// https://github.com/olvvier/apple-silicon-accelerometer.
 /// The feature is deliberately optional: failure to open the device never
 /// affects the existing hinge sensor or desktop effect.
-/// @unchecked Sendable：wanted、epoch、published、statusTicks 在 `lock` 里；HID 管理器、滤波和计时只在 `queue` 上动；
-/// `onStatus` / `onStatusTick` 在主线程设好，也只在主线程调用。
+/// @unchecked Sendable：wanted、epoch、published 在 `lock` 里；HID 管理器、滤波和计时只在 `queue` 上动；
+/// `onStatus` 在主线程设好，也只在主线程调用。
 final class AppleSPUAccelerometer: @unchecked Sendable {
   enum Status {
     case searching
@@ -43,13 +43,12 @@ final class AppleSPUAccelerometer: @unchecked Sendable {
   private static let reportIntervalMicroseconds = 16000
 
   private let queue = DispatchQueue(label: "WindowShade.accelerometer", qos: .userInteractive)
-  /// 保护 wanted、epoch、published、statusTicks。
+  /// 保护 wanted、epoch、published。
   private let lock = NSLock()
   private var wanted = false
   private var epoch = EffectEpoch()
   /// 最新的倾斜偏移，桌面效果每帧来读。停下时当场清零。
   private var published = SIMD2<Double>.zero
-  private var statusTicks = false
   // 以下只在 queue 上用。
   private var manager: IOHIDManager?
   /// Activate 成功过才为真。Activate 和 Cancel 是一对：没激活就 Cancel，或激活了不 Cancel 就 Close，
@@ -67,13 +66,8 @@ final class AppleSPUAccelerometer: @unchecked Sendable {
   /// 别的程序可能把它调到 1000 µs（800 次/秒），这里每秒最多收 120 份，多出来的直接丢。
   private static let forwardInterval: CFTimeInterval = 1.0 / 120
   private var lastForward: CFTimeInterval = 0
-  /// 设置窗口开着时，状态字每秒最多跟着刷新四次（原来由每份读数顺带触发）。
-  private static let statusTickInterval: CFTimeInterval = 0.25
-  private var lastStatusTick: CFTimeInterval = 0
 
   var onStatus: ((Status) -> Void)?
-  /// 只在 setStatusTicks(true) 期间、在主线程上调用。
-  var onStatusTick: (() -> Void)?
 
   /// 当前倾斜偏移（已低通、已减去基线、已限幅）。任意线程可读，不跨线程排队。
   var tilt: SIMD2<Double> { lock.withLock { published } }
@@ -251,19 +245,11 @@ final class AppleSPUAccelerometer: @unchecked Sendable {
     lastForward = now
     let token = connection
     let next = filter.update(vector, at: now)
-    let ticks = lock.withLock { () -> Bool in
-      guard wanted, epoch.accepts(token) else { return false }
+    lock.withLock {
+      guard wanted, epoch.accepts(token) else { return }
       if let next { published = next }
-      return statusTicks
     }
     if firstReading { deliver(.connected, token: token) }
-    if ticks, now - lastStatusTick >= Self.statusTickInterval {
-      lastStatusTick = now
-      DispatchQueue.main.async { [weak self] in
-        guard let self, current(token) else { return }
-        onStatusTick?()
-      }
-    }
   }
 
   private func deliver(_ status: Status, token: UInt64) {
@@ -284,7 +270,6 @@ final class AppleSPUAccelerometer: @unchecked Sendable {
     activated = false
     hasReading = false
     lastForward = 0
-    lastStatusTick = 0
     filter = MotionTiltFilter()
   }
 }

@@ -882,8 +882,8 @@ enum FaceEyeGeometry {
         } }
         guard longest >= 6 else { return nil }
         let perpendicular = pixels.map { -$0.x * axis.y + $0.y * axis.x }
-        let ratio = ((perpendicular.max() ?? 0) - (perpendicular.min() ?? 0)) / longest
-        return ratio.isFinite ? min(1, max(0, ratio)) : nil
+        let ratio = (perpendicular.max()! - perpendicular.min()!) / longest
+        return ratio.isFinite ? min(1, ratio) : nil
     }
 }
 

@@ -408,14 +408,14 @@ extension WS2RemoteEffectPort {
         var address = address
         var settable: DarwinBoolean = false
         guard AudioObjectIsPropertySettable(device, &address, &settable) == noErr, settable.boolValue else { return nil }
-        var value = min(1, max(0, target))
+        var value = target
         guard AudioObjectSetPropertyData(device, &address, 0, nil, UInt32(MemoryLayout<Float32>.size), &value) == noErr else { return nil }
         return value
     }
 
     /// 音量按 1/16 一格走：先对齐到最近的一格，再加减；不出 0…1。
     nonisolated static func steppedVolume(from value: Float32, step: Int) -> Float32 {
-        let notch = (min(1, max(0, value)) * 16).rounded() + Float32(step)
+        let notch = (value * 16).rounded() + Float32(step)
         return min(1, max(0, notch / 16))
     }
 }

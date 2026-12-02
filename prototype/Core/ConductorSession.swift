@@ -832,7 +832,7 @@ struct ConductorPresentation: Equatable, Sendable {
             p.beatDots = ConductorBeatDots.lit(forBeats: beats)
         case .staged(let label):
             // “三声 · high　下一轮” → 标题“三声 · high”，副句写给谁。
-            let head = label.components(separatedBy: "\u{3000}").first ?? label
+            let head = label.components(separatedBy: "\u{3000}")[0]
             p.title = head.isEmpty ? label : head; p.subtitle = target?.text ?? ""
         case .cost(let label):
             p.title = label; p.subtitle = WSL10n.text("conductor.propose.tapToConfirm", zh: "点一下确认")

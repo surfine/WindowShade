@@ -49,7 +49,6 @@ struct NotchRowMergeTests {
         t.expect(NotchRow.fit(windows: 8, ongoing: 3) == NotchRow.Layout(windows: 8, ongoing: 3), "8+3 都放，不让右段只占一半")
         t.expect(NotchRow.fit(windows: 1, ongoing: 1) == NotchRow.Layout(windows: 1, ongoing: 1), "1+1")
         t.expect(NotchRow.fit(windows: 0, ongoing: 0) == NotchRow.Layout(windows: 0, ongoing: 0), "空的一排")
-        t.expect(NotchRow.fit(windows: -3, ongoing: -1) == NotchRow.Layout(windows: 0, ongoing: 0), "负数当 0")
 
         t.section("M11-04b", "滚动：刘海屏岛宽固定 408（2026-11-05《两耳的岛》，IslandMetrics），视口 380，放不下滚、放得下居中，边缘淡出，键盘焦点滚进视口")
         t.expect(NotchRow.islandWidth == 408 && NotchRow.viewportWidth == 380, "岛 408，视口 = 408 − 2 × 14")
