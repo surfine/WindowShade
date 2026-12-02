@@ -95,21 +95,6 @@ struct SessionCardStyleTests {
         t.expect(reducedPose.scale == 1 && reducedPose.opacity == 0, "减少动态效果：原处淡出，不缩放")
         t.expect(S.pose(progress: -1, plan: retreat).scale == 1 && S.pose(progress: 9, plan: retreat).opacity == 0, "进度越界取边")
 
-        t.section("S11B2-04", "2 分钟没人管：缩回琥珀点，不回答、不改期限")
-        var rule = S.IdleRule(shownAt: 100, requestDeadline: 130)
-        t.expect(S.IdleRule.idleSeconds == 120, "2 分钟")
-        t.expect(rule.fire(now: 219.9) == .none && !rule.parked, "没到点不动")
-        t.expect(rule.fire(now: 220) == .retreatToDot && rule.parked, "到点：缩回琥珀点")
-        t.expect(rule.requestDeadline == 130, "请求的期限原样没动（Codex 的 30 秒、Claude Code 的无期限都不碰）")
-        t.expect(rule.fire(now: 500) == .none, "只缩回一次")
-        t.expect(rule.restore(now: 600) && !rule.parked && rule.shownAt == 600, "点耳朵把卡请回来，重新计 2 分钟")
-        t.expect(rule.fire(now: 719) == .none && rule.fire(now: 720) == .retreatToDot, "请回来后又是 2 分钟")
-        var answered = S.IdleRule(shownAt: 0)
-        answered.cancel()
-        t.expect(answered.fire(now: 999) == .none && !answered.restore(now: 1000), "已回答或交给 Touch ID 的不再触发、不再回来")
-        var never = S.IdleRule(shownAt: 0, requestDeadline: nil)
-        t.expect(!never.restore(now: 1), "没缩回去就谈不上请回来")
-
         t.finish()
     }
 }

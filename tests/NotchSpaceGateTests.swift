@@ -38,19 +38,6 @@ func runTests() {
     check(G.fact(forSpaceType: 4) == .yes && G.fact(forSpaceType: 0) == .no && G.fact(forSpaceType: nil) == .unknown,
           "space type to fact")
 
-    // 几何：碰角只平移，宽高不变；已在屏内不动；比屏还大不动。
-    let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-    let inside = CGRect(x: 600, y: 900, width: 200, height: 60)
-    check(G.translatedInside(inside, screen: screen) == inside, "inside unchanged")
-    let overTop = CGRect(x: 600, y: 940, width: 200, height: 60)
-    let movedTop = G.translatedInside(overTop, screen: screen)
-    check(movedTop.size == overTop.size && movedTop.maxY == screen.maxY && movedTop.minX == overTop.minX, "top overflow translates")
-    let corner = CGRect(x: -12, y: 950, width: 200, height: 60)
-    let movedCorner = G.translatedInside(corner, screen: screen)
-    check(movedCorner.size == corner.size && movedCorner.minX == 0 && movedCorner.maxY == screen.maxY, "corner translates only")
-    let huge = CGRect(x: 0, y: 0, width: 2000, height: 100)
-    check(G.translatedInside(huge, screen: screen) == huge, "bigger than screen unchanged")
-
     // 重算：只在变化时通知；读不到当未知不让开；调度中心让所有屏让开。
     var type: Int? = 4
     var focused: (display: CGDirectDisplayID?, fact: NotchSpaceFact) = (nil, .unknown)

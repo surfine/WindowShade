@@ -53,9 +53,6 @@ enum StripNotchExchange {
 
         private(set) var dragging: CGWindowID?
         private(set) var landing = false
-        /// 概览里拖着一扇靠近刘海，算“正在做的手势”：排在放行之下、提醒之上。
-        /// 这时来的短暂提醒变成一个点、不回来补说。放行占着刘海时落点不出，所以也不算。
-        var claimsNotchAsGesture: Bool { landing }
 
         mutating func begin(_ id: CGWindowID) {
             dragging = id

@@ -157,41 +157,6 @@ extension SessionCardStyle {
         /// p 每秒变多少（缩回时为正）。
         var velocity: Double
     }
-
-    /// 编程会话审批卡“没人管”这条规则（拍板 10-29 第 36 条）：2 分钟没人动，卡缩回琥珀点，请求仍挂着。
-    /// 规则本身只会说“缩回去”，不带任何“回答”或“改期限”：Claude Code（无期限）和 Codex（30 秒）各自的期限它不碰。
-    struct IdleRule: Equatable, Sendable {
-        static let idleSeconds: Double = 120
-        /// 本规则不拥有的期限，原样记着，只为说明它不被改动。
-        let requestDeadline: Double?
-        private(set) var shownAt: Double
-        private(set) var parked = false
-        private(set) var cancelled = false
-
-        enum Effect: Equatable, Sendable { case none, retreatToDot }
-
-        init(shownAt: Double, requestDeadline: Double? = nil) {
-            self.shownAt = shownAt; self.requestDeadline = requestDeadline
-        }
-
-        func isDue(now: Double) -> Bool { !parked && !cancelled && now - shownAt >= Self.idleSeconds }
-
-        mutating func fire(now: Double) -> Effect {
-            guard isDue(now: now) else { return .none }
-            parked = true
-            return .retreatToDot
-        }
-
-        /// 点点或耳朵把卡请回来：重新计 2 分钟。已放行、已回答（cancel）的不再回来。
-        mutating func restore(now: Double) -> Bool {
-            guard parked, !cancelled else { return false }
-            parked = false; shownAt = now
-            return true
-        }
-
-        /// 有人回答了、交给 Touch ID、请求没了：不再触发。
-        mutating func cancel() { cancelled = true }
-    }
 }
 
 extension AgentApprovalCard {

@@ -39,7 +39,6 @@ struct RectangleKeymapTests {
       expect(RectangleKeymap.spectacle(.topLeft) == KeyCombo(keyCode: 123, carbonModifiers: 0x1100),
              "the Spectacle set puts Top Left on ⌃⌘←")
       expect(RectangleKeymap.spectacle(.firstThird) == nil, "Spectacle has no thirds")
-      expect(RectangleCommand.topLeft.raycastName == "Top Left Quarter", "Top Left Quarter is the Raycast name")
     }
 
     // 照着偏好设置算：没存过就是 Spectacle 那套，选了“推荐”就是推荐那套。

@@ -23,8 +23,6 @@ struct FaceTemplateKeychainStoreTests {
       expect(!FaceTemplateKeychainStore.Failure(status: status).isUnavailable,
              "OSStatus \(status) 不算存不了（数据或参数问题）")
     }
-    expect(FaceTemplateKeychainStore.unavailableMessage == "这台 Mac 现在存不了",
-           "存不了时的界面文案照 copy-guide 的一句话")
     expect(FaceTemplateKeychainStore.Failure(status: errSecMissingEntitlement)
              == FaceTemplateKeychainStore.Failure(status: errSecMissingEntitlement),
            "Failure 按 OSStatus 相等")

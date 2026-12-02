@@ -53,18 +53,15 @@ struct StripNotchExchangeTests {
         // MARK: 一次拖动的状态
 
         var drag = X.Drag()
-        expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .none && !drag.claimsNotchAsGesture, "没开始拖：什么也不变")
+        expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .none, "没开始拖：什么也不变")
         drag.begin(7)
         expect(drag.update(pointer: faraway, notch: notch, approvalHolding: false) == .none, "远处拖着：没有变化")
         expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .showLanding && drag.landing, "进了范围：落点出现")
-        expect(drag.claimsNotchAsGesture, "靠近刘海算“正在做的手势”")
         expect(drag.update(pointer: CGPoint(x: under.x + 5, y: under.y), notch: notch, approvalHolding: false) == .none, "范围里继续移动：只出现一次")
         expect(drag.update(pointer: faraway, notch: notch, approvalHolding: false) == .hideLanding && !drag.landing,
                "离开范围：落点收回（calm）")
-        expect(!drag.claimsNotchAsGesture, "收回后不再算手势")
         _ = drag.update(pointer: under, notch: notch, approvalHolding: false)
         expect(drag.update(pointer: under, notch: notch, approvalHolding: true) == .hideLanding, "落点出现后放行来了：落点收回")
-        expect(!drag.claimsNotchAsGesture, "放行占着时不算手势（放行排在手势之上）")
         _ = drag.update(pointer: under, notch: notch, approvalHolding: false)
         let tuck = drag.release(pointer: under, notch: notch, approvalHolding: false)
         expect(tuck.release == .tuck(7) && tuck.change == .hideLanding, "落点上松手：收进刘海，落点收起")

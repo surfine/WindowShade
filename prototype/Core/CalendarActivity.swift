@@ -227,16 +227,6 @@ enum CalendarAccess: Equatable, Sendable {
         }
     }
 
-    /// 欢迎窗口第三步那一行：没问过才有“允许”；给了写“已允许”；不给就整行不出，不追问。
-    enum WelcomeRow: Equatable, Sendable { case allowButton, allowed, hidden }
-    var welcomeRow: WelcomeRow {
-        switch self {
-        case .notAsked: return .allowButton
-        case .granted: return .allowed
-        case .denied: return .hidden
-        }
-    }
-
     /// 刘海里能不能出日程：只有给了才可能出。
     var canRead: Bool { self == .granted }
 }

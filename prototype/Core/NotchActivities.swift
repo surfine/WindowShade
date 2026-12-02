@@ -496,13 +496,6 @@ enum NotchEarText {
         return item.subtitle
     }
 
-    /// 音乐右耳：剩余时间 m:ss。来源没给播放位置或总长、或者已经走过头，就是 nil（不编数）。
-    static func musicRemaining(elapsed: Double?, duration: Double?) -> String? {
-        guard let elapsed, let duration, elapsed.isFinite, duration.isFinite, duration > 0, elapsed >= 0 else { return nil }
-        let left = Int((max(0, duration - elapsed)).rounded(.up))
-        return "\(left / 60):\(String(format: "%02d", left % 60))"
-    }
-
     /// 番茄钟右耳：暂停写“暂停”，否则是 `FocusTimer.compactText`（“18 分”，最后 60 秒“0:42”）。
     static func focusTrailing(compactText: String, paused: Bool) -> String {
         paused ? WSL10n.text("notch.focus.paused", zh: "暂停") : compactText

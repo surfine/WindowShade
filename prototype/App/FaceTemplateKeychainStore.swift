@@ -20,8 +20,6 @@ final class FaceTemplateKeychainStore: Sendable {
             errSecNoSuchKeychain, errSecInvalidKeychain, errSecNoDefaultKeychain,
         ]
     }
-    /// 钥匙串存不了时界面要说的话（日常说法，说用户遇到的事，不说 OSStatus）。
-    static let unavailableMessage = "这台 Mac 现在存不了"
     /// 20 条 × 768 维 ≈ 80 KB；留余量，超出当坏数据。
     static let maximumBytes = 256 * 1024
     let service: String

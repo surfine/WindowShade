@@ -46,17 +46,6 @@ final class NotchSpaceGate {
         return type == fullScreenSpaceType ? .yes : .no
     }
 
-    /// 岛如果碰到了屏幕边或角（自动隐藏菜单栏、全屏 App 里常见）：只整体平移回屏内，宽高不变，圆角半径不由它改。
-    nonisolated static func translatedInside(_ island: CGRect, screen: CGRect) -> CGRect {
-        guard island.width <= screen.width, island.height <= screen.height else { return island }
-        var moved = island
-        if moved.minX < screen.minX { moved.origin.x = screen.minX }
-        if moved.maxX > screen.maxX { moved.origin.x = screen.maxX - moved.width }
-        if moved.minY < screen.minY { moved.origin.y = screen.minY }
-        if moved.maxY > screen.maxY { moved.origin.y = screen.maxY - moved.height }
-        return moved
-    }
-
     // MARK: 读系统
 
     struct Sources {

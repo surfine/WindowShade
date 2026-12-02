@@ -1,14 +1,5 @@
 import Foundation
 
-/// 规格点名过的产品号里没有普通滚轮。空表不是「这只鼠标没有滚轮」。
-enum ConfirmedInputDevices: Sendable {
-    static let wheelMice: [(vendor: UInt32, product: UInt32)] = []
-
-    static func isConfirmedWheel(vendor: UInt32, product: UInt32) -> Bool {
-        wheelMice.contains { $0.vendor == vendor && $0.product == product }
-    }
-}
-
 /// 还没有核对过的做法，把一条滚动事件绑到某一台 HID 设备上。
 enum PerEventAssociation: Sendable {
     static func available() -> Bool { false }

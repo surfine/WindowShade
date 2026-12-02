@@ -353,11 +353,6 @@ struct CalendarPresentationTests {
         expect(CalendarAccess(statusRaw: 3) == .granted, "3 = 完全访问")
         for raw in [1, 2, 4, 9] { expect(CalendarAccess(statusRaw: raw) == .denied, "\(raw) 一律当不给") }
 
-        // 欢迎窗口那一行：没问过才有“允许”，给了写已允许，不给整行不出，也没有再问的入口。
-        expect(CalendarAccess.notAsked.welcomeRow == .allowButton, "没问过：有“允许”")
-        expect(CalendarAccess.granted.welcomeRow == .allowed, "给了：已允许")
-        expect(CalendarAccess.denied.welcomeRow == .hidden, "不给：整行不出，不追问")
-
         // 设置里的开关：没问过 → 点开才问；不给 → 带去系统设置，不弹窗、不打开；给了 → 直接开。
         expect(CalendarSettingsPolicy.toggle(on: true, access: .notAsked) == .requestThenEnable, "开：先问一次")
         expect(CalendarSettingsPolicy.toggle(on: true, access: .denied) == .openSystemSettings, "不给：去系统设置")
