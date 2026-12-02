@@ -1,7 +1,7 @@
 # 应用内更新
 
 应用内更新由 Sparkle 2 负责查新版、验签、下载和交换，WindowShade 在前后加了三道自己的关：授权不丢、坏包不会让人没了 App、第一次打开时引导移进“应用程序”。
-2026-09-29 的设计稿（含当时的推理和出处）归档在 [archive/2026-11-11/update-design-2026-09-29.md](archive/2026-11-11/update-design-2026-09-29.md)，
+2026-09-29 的设计稿（含当时的推理和出处）归档在 [archive/2026-11-11/update-design-2026-09-29.md](https://github.com/surfine/WindowShade/blob/026091e9/docs/archive/2026-11-11/update-design-2026-09-29.md)，
 那份稿子里的文件名和若干决定已被实现取代，以本页和代码为准。
 
 ## 现状
