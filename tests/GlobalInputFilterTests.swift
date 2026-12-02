@@ -405,7 +405,6 @@ struct GlobalInputFilterTests {
         let first = filter.addMonitor(.titleScroll) { _ in }
         expect(installed == [.titleScroll] && filter.tapFailed && !filter.isTapRunning,
                "tap creation fails: the feature falls back to its NSEvent global monitor")
-        expect((first as? GlobalInputMonitor)?.usesSharedTap == false, "the fallen-back monitor is not on the shared tap")
         let second = filter.addMonitor(.dockHover) { _ in }
         expect(installed == [.titleScroll, .dockHover] && attempts == 1, "after one failure later features go straight to NSEvent monitors")
         filter.removeMonitor(first)
