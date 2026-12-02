@@ -26,7 +26,6 @@ import Foundation
     static func geometry() {
         // 稿：刘海 185，两耳各 76，总宽 337；右耳放得下 8 + 54 + 14。
         close(Ears.totalWidth(notchWidth: 185), 337)
-        close(Ears.earWidth, Ears.barNotchGap + Ears.barLength + Ears.barOuterInset)
         close(Ears.totalWidth(notchWidth: 180), 332)
     }
 

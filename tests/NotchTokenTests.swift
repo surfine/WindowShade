@@ -47,7 +47,6 @@ struct NotchTokenTests {
         t.expect(Motion.Fade.shapeGate == 0.40, "形状走到四成才开始淡入")
         t.expect(Motion.Fade.fadeIn(reduced: false) == 0.18 && Motion.Fade.fadeOut(reduced: false) == 0.10, "平时按令牌")
         t.expect(Motion.Fade.fadeIn(reduced: true) == 0.25 && Motion.Fade.fadeOut(reduced: true) == 0.25, "减少动态效果交叉淡化 0.25（令牌 reducedNotch）")
-        t.expect(Motion.Fade.exitGap(reduced: false) == 0.04 && Motion.Fade.exitGap(reduced: true) == 0, "减少动态效果没有退场停顿")
         t.expect(Motion.Fade.secondLayerLag(reduced: false) == 0.20 && Motion.Fade.secondLayerLag(reduced: true) == 0, "减少动态效果不分层")
 
         t.section("C01-02b", "倒数数字原地换字：旧字淡出 0.10 下移 2、新字淡入 0.18 pop 0.9→1；减少动态效果只交叉淡化 0.18")

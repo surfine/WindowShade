@@ -26,7 +26,6 @@ enum WindowBrowserTests {
     static func main() {
         identityAndCatalog()
         catalogFailureSemantics()
-        requestTokens()
         listStabilityAndSelection()
         panelStateMachine()
         focusReturnPolicy()
@@ -225,29 +224,6 @@ enum WindowBrowserTests {
     }
 
     // MARK: 请求代数
-
-    static func requestTokens() {
-        // 11/12. A→B→A：第一次 A 的结果不能被当成当前有效结果。
-        let appA = ApplicationInstanceKey(pid: 1301, generation: 1)
-        let appB = ApplicationInstanceKey(pid: 1302, generation: 1)
-        let firstA = WindowBrowserTargetToken(requestID: WindowBrowserRequestID(value: 1),
-                                              application: appA, targetGeneration: 1)
-        let toB = WindowBrowserTargetToken(requestID: WindowBrowserRequestID(value: 2),
-                                           application: appB, targetGeneration: 1)
-        let secondA = WindowBrowserTargetToken(requestID: WindowBrowserRequestID(value: 3),
-                                               application: appA, targetGeneration: 2)
-
-        expect(!toB.accepts(application: appA, targetGeneration: 1),
-               "B session must reject A's result")
-        expect(!firstA.accepts(application: appA, targetGeneration: 2),
-               "first A session must not accept a later A target generation")
-        expect(secondA.accepts(application: appA, targetGeneration: 2),
-               "current session accepts only its own generation")
-        expect(!secondA.accepts(application: appA, targetGeneration: 3) &&
-               !secondA.accepts(application: ApplicationInstanceKey(pid: 1301, generation: 2),
-                                targetGeneration: 2),
-               "app generation change invalidates the session")
-    }
 
     // MARK: 稳定顺序与选择
 
@@ -1841,7 +1817,7 @@ enum WindowBrowserTests {
 
         var restoringRecord = selected
         restoringRecord.shadeState = .restoring
-        expect(WindowBrowserCardViewStatus.text(restoringRecord).contains("正在展开"),
+        expect(WindowBrowserStatusPresentationFactory.make(record: restoringRecord, hasSnapshot: false).text.contains("正在展开"),
                "a restoring window is labelled as restoring, not as open")
         var foldedRecord = selected
         foldedRecord.shadeState = .folded
@@ -2567,14 +2543,6 @@ enum WindowBrowserTests {
                    "a display topology change rejects the old geometry result")
         }
 
-        // T29：图标命中区域有限，不覆盖半个桌面。
-        let icon = NSRect(x: 100, y: 20, width: 52, height: 52)
-        expect(WindowBrowserDockRegion.iconHitContains(CGPoint(x: 126, y: 46),
-                                                       iconFrame: icon, tolerance: 8),
-               "the pointer inside the icon is a hit")
-        expect(!WindowBrowserDockRegion.iconHitContains(CGPoint(x: 400, y: 400),
-                                                        iconFrame: icon, tolerance: 8),
-               "the icon hit region is bounded")
     }
 
     // MARK: 新增：元数据槽

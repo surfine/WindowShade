@@ -96,10 +96,4 @@ struct VoiceDraftSession: Equatable, Sendable {
         draft = nil
         failure = nil
     }
-
-    /// 把草稿交给输入框后调用：草稿本身由页面负责采用/发送。
-    mutating func clearDraft() {
-        guard phase == .idle else { return }
-        draft = nil
-    }
 }

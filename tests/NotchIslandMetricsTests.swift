@@ -11,10 +11,10 @@ struct NotchIslandMetricsTests {
 
         t.section("IM-01", "暂定尺寸（iOS）：紧凑耳上限 52.33，iOS 紧凑高 36.67，小圆 36.67，展开 408（刘海屏）/ 371（外接屏），提醒 84，那一排 160，格 104")
         t.expect(M.compactEarWidth == 52.33 && M.compactHeight == 36.67, "紧凑每耳上限 52.33；iOS 紧凑高 36.67 只作参考")
-        t.expect(M.compactEarWidth >= 52.33 && M.compactEarWidth <= M.compactEarMaxWidth && M.compactEarMaxWidth == 62.33, "耳宽在 52.33…62.33 内")
+        t.expect(M.compactEarWidth == 52.33, "耳宽 52.33")
         t.expect(abs(36.67 / 2 /* deprecated compactCornerRadius */ - 18.335) < 0.0001, "紧凑底角 = 高的一半")
         t.expect(M.minimalDiameter == 36.67 && M.minimalDiameter == M.compactHeight, "小圆直径 36.67，和紧凑同高")
-        t.expect(M.expandedWidth == 408 && M.expandedMinimumWidth == 371, "展开宽 371…408，刘海屏取 408")
+        t.expect(M.expandedWidth == 408, "刘海屏展开宽 408")
         t.expect(M.expandedWidth(virtual: false) == 408 && M.expandedWidth(virtual: true) == 371 && M.iosExpandedWidth == 371,
                  "按屏取：刘海屏 408（11-05），外接屏 371（11-04 的 iOS 尺寸）")
         t.expect(M.alertHeight == 84 && M.teachingHeight == 112 && M.expandedMaximumHeight == 160, "提醒 84、教手势 112、上限 160")

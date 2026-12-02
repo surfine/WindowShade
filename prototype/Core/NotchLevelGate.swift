@@ -128,12 +128,6 @@ struct NotchLevelGate: Sendable {
         return .show
     }
 
-    /// 刚按过这一类键（亮度只在这段时间里去读，平时不轮询）。
-    func recentlyPressed(_ kind: NotchLevelKind, at time: TimeInterval) -> Bool {
-        guard let pressed = lastPress[kind] else { return false }
-        return time >= pressed && time - pressed <= Self.window
-    }
-
     private static func blocked(_ context: Context) -> Reason? {
         if context.locked { return .locked }
         if context.missionControl { return .missionControl }

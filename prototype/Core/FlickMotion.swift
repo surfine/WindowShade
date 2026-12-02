@@ -264,11 +264,6 @@ struct FlickSpring: Equatable {
         state(displacement: 0, velocity: v0, at: max(0, t)).x
     }
 
-    func criticalKickPeak(velocity v0: Double) -> (time: Double, displacement: Double) {
-        let time = response / (2 * Double.pi)
-        return (time, kickDisplacement(velocity: v0, at: time))
-    }
-
     /// 从踢出那一帧采样到回到终点附近。点与点之间只做线性插值：曲线是弹簧的解，不再套一条贝塞尔。
     func kickSamples(velocity v0: Double, step: Double = 1.0 / 120, rest: Double = 0.2) -> [(time: Double, displacement: Double)] {
         var samples: [(time: Double, displacement: Double)] = [(0, 0)]

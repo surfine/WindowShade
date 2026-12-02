@@ -232,9 +232,3 @@ enum WindowBrowserSurfaceStyle {
 
 // MARK: - 状态文案兼容入口
 
-enum WindowBrowserCardViewStatus {
-    /// 旧调用点保留：返回不含 emoji 的状态文案。
-    static func text(_ record: WindowRecord) -> String {
-        WindowBrowserStatusPresentationFactory.make(record: record, hasSnapshot: false).text
-    }
-}

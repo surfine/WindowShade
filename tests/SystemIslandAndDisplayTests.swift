@@ -9,8 +9,8 @@ struct SystemIslandAndDisplayTests {
     static func main() {
         // 系统岛：名单现在是空的，任何机型都不让开。
         check(SystemIslandPolicy.modelIdentifiers.isEmpty, "list empty until device measurement")
-        check(!SystemIslandPolicy.hasSystemIsland(modelIdentifier: "Mac16,1"), "unknown model does not yield")
-        check(!SystemIslandPolicy.hasSystemIsland(modelIdentifier: ""), "empty model does not yield")
+        check(!SystemIslandPolicy.yields(isBuiltin: true, modelIdentifier: "Mac16,1"), "unknown model does not yield")
+        check(!SystemIslandPolicy.yields(isBuiltin: true, modelIdentifier: ""), "empty model does not yield")
         let list: Set<String> = ["Mac99,1"]
         check(SystemIslandPolicy.yields(isBuiltin: true, modelIdentifier: "Mac99,1", in: list), "listed model builtin yields")
         check(!SystemIslandPolicy.yields(isBuiltin: false, modelIdentifier: "Mac99,1", in: list), "external never yields")

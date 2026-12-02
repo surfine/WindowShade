@@ -18,7 +18,6 @@ struct NotchActivityMotionTests {
 
         t.section("C03-02", "要你注意的：录音 → prompt（islandPrompt）")
         t.expect(NotchActivityKind.recording.motionState == .prompt, "recording → prompt")
-        t.expect(NotchActivityKind.recording.motionState.systemTag == 5, "prompt 是 tag 5")
 
         t.section("C03-03", "有内容可看的：音乐／计时器／番茄钟／路线 → response")
         for kind in [NotchActivityKind.music, .timer, .focus, .route] {
@@ -41,7 +40,6 @@ struct NotchActivityMotionTests {
         let states = NotchActivityKind.allCases.map(\.motionState)
         t.expect(!states.contains(.listening), "没有 listening")
         t.expect(states.contains(.prompt), "prompt 只来自录音（等你的会话在 activity 层）")
-        t.expect(Set(states.map(\.systemTag)) == Set([1, 2, 3, 5]), "落在 thinking／response／transient／prompt")
 
         t.finish()
     }

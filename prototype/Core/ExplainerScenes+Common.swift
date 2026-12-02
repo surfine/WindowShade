@@ -336,13 +336,6 @@ enum ExplainerScenes {
 
     // MARK: 带参数的通用场景
 
-    /// 按下组合键，窗口挪到某一格（快捷键页全靠它）。keys：两枚键帽；target：目标外框（312 × 200 坐标）。
-    static func windowToCell(id: String, keys: (ExplainerKeyCap, ExplainerKeyCap), target: CGRect,
-                             description: SettingsText, arrow: String = "") -> ExplainerSpec {
-        keyPress(id: id, keys: keys, result: [.windowA: rect(target)], description: description,
-                 arrows: ExplainerArrows(result: arrow, ghost: windowRect))
-    }
-
     /// 按组合键（稿里的 keysDo）：等一下、按下、松开、结果停 1.1 s、重摆。result 是结果块的改动。
     static func keyPress(id: String, keys: (ExplainerKeyCap, ExplainerKeyCap), initial: ExplainerState? = nil,
                          result: ExplainerState, easing: ExplainerEasing = .settle,

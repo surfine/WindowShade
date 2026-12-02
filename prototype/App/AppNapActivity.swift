@@ -57,16 +57,6 @@ final class AppNapActivity: @unchecked Sendable {
         wlog("nap: base hold #\(state.baseBegins)")
     }
 
-    func releaseBase() {
-        lock.lock(); defer { lock.unlock() }
-        guard let token = base else { return }
-        base = nil
-        ProcessInfo.processInfo.endActivity(token)
-        if depth > 0 {
-            wlog("nap: base released while \(depth) interactive lease(s) are still held")
-        }
-    }
-
     /// 交互作用域：里面这段时间要「计时器不被合并」。结束后一定还回去。
     @discardableResult
     func interactive<T>(_ name: String, _ body: () -> T) -> T {

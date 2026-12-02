@@ -88,26 +88,12 @@ enum NotchRow {
             }
             return result
         }
-        /// 第一条竖线的左边缘；没有竖线是 nil。
-        var dividerX: Double? { dividerXs.first }
         /// 岛至少多宽：内容加两边的边距，不小于 `minimum`。
         func islandWidth(minimum: Double) -> Double {
             max(minimum, count == 0 ? 0 : contentWidth + 2 * edgeMargin)
         }
         /// 内容在一排里居中时的左边缘。
         func leading(inRowWidth width: Double) -> Double { (width - contentWidth) / 2 }
-        /// 第一条竖线的外框：x 在一排里的位置，y 与高度按格子的竖直范围算（上下各留 10）。
-        func dividerFrame(inRowWidth width: Double, cellsMinY: Double, cellsHeight: Double)
-            -> (x: Double, y: Double, width: Double, height: Double)? {
-            dividerFrames(inRowWidth: width, cellsMinY: cellsMinY, cellsHeight: cellsHeight).first
-        }
-        /// 每一条竖线的外框。
-        func dividerFrames(inRowWidth width: Double, cellsMinY: Double, cellsHeight: Double)
-            -> [(x: Double, y: Double, width: Double, height: Double)] {
-            dividerXs.map {
-                (leading(inRowWidth: width) + $0, cellsMinY + dividerInset, dividerWidth, max(0, cellsHeight - 2 * dividerInset))
-            }
-        }
     }
 
     /// 按数量排版，不裁。
@@ -237,8 +223,6 @@ enum NotchRow {
             }
             return quantity.valueText(writesPercent: kind.writesPercent)
         }
-        /// 这个格子该怎么画量。
-        var quantityDrawing: NotchProgressDrawing { quantity.drawing }
 
         /// 等你的会话格：键盘焦点默认落在它上面（NotchTile.waiting）。
         var waiting: Bool { phase == .waiting }
@@ -494,8 +478,6 @@ enum FileShelfCardLayout {
     static func documentWidth(count: Int) -> Double {
         count <= 0 ? width : max(width, 2 * margin + Double(count) * tileWidth + Double(count - 1) * tileGap)
     }
-    /// 一屏放几格（含半格）：稿里“一屏放六格半”。
-    static var visibleTiles: Double { (width - 2 * margin + tileGap) / (tileWidth + tileGap) }
     /// 键盘选到第 index 格时，横向滚动到哪里才看得全它（原位置够用就不动）。
     static func scrollOffset(toReveal index: Int, current: Double, viewport: Double = width) -> Double {
         let left = tileX(index) - margin
@@ -504,35 +486,6 @@ enum FileShelfCardLayout {
         if right > current + viewport { return right - viewport }
         return current
     }
-}
-
-/// 格子上的名字：最多两行，中间省略，保留扩展名；读屏念全名。
-enum FileShelfTileName {
-    /// 一行大约放 12 个西文字符或 6 个汉字；两行一共 24 个“字宽”。
-    static let units = 22
-    static let staleUnits = 10
-
-    static func width(of c: Character) -> Int { c.unicodeScalars.contains { $0.value >= 0x2E80 } ? 2 : 1 }
-    static func width(of s: String) -> Int { s.reduce(0) { $0 + width(of: $1) } }
-
-    static func display(_ name: String, units limit: Int = units) -> String {
-        guard width(of: name) > limit else { return name }
-        let dot = name.lastIndex(of: ".")
-        var ext = "", base = name
-        if let dot, dot != name.startIndex, name.distance(from: dot, to: name.endIndex) <= 6 {
-            ext = String(name[dot...]); base = String(name[..<dot])
-        }
-        let budget = max(2, limit - width(of: ext) - 1)
-        let head = Int((Double(budget) * 0.6).rounded(.up)), tail = budget - head
-        var h = "", hw = 0
-        for c in base { let w = width(of: c); if hw + w > head { break }; h.append(c); hw += w }
-        var t = "", tw = 0
-        for c in base.reversed() { let w = width(of: c); if tw + w > tail { break }; t.insert(c, at: t.startIndex); tw += w }
-        return h + "…" + t + ext
-    }
-
-    /// 失效的格：名字只留短短一行，下面写原因。
-    static func stale(_ name: String, reason: String) -> String { display(name, units: staleUnits) + "\n" + reason }
 }
 
 /// 拖出：默认拷贝，原文件不动、这一格留着；按住 ⌘ 移动（和访达一样），移完这一格离开。

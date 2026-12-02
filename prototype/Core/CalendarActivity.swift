@@ -149,19 +149,6 @@ enum CalendarActivity {
         }
         return best
     }
-
-    /// 下一个“该出现”的时刻：某个日程进入提前量的那一刻（严格晚于 now）。
-    static func nextAppearance(from events: [CalendarEventInput], now: Date,
-                               lead: LeadTime = .default) -> Date? {
-        var best: Date?
-        for e in events where isCountable(e) {
-            let t = e.start.addingTimeInterval(-lead.seconds)
-            guard t > now else { continue }
-            if let b = best, b <= t { continue }
-            best = t
-        }
-        return best
-    }
 }
 
 // MARK: 会议链接识别

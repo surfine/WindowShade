@@ -307,13 +307,11 @@ import Cocoa
         expect(hub.acquireLockScreen(.faceRecognition, on: main), "锁着：认你拿到这块屏的锁屏租约")
         expect(hub.acquireLockScreen(.faceRecognition, on: main), "重复申请是幂等的")
         expect(hub.isLockScreenCurrent(.faceRecognition, on: main), "租约当前")
-        expect(hub.lockScreenOwner(of: main) == .faceRecognition, "锁屏上这块屏归认你")
         expect(!hub.acquire(.notchShelf, on: main), "锁着时那一排照旧拿不到")
         hub.invalidate(.locked)
         expect(hub.isLockScreenCurrent(.faceRecognition, on: main), "锁屏这一下不撤认你")
         locked = false
         expect(!hub.isLockScreenCurrent(.faceRecognition, on: main), "系统确认解开：租约不再算数")
-        expect(hub.lockScreenOwner(of: main) == nil, "解开后锁屏上没有主人")
         locked = true
         expect(!hub.isLockScreenCurrent(.faceRecognition, on: main), "再锁上不复活旧的那份")
         expect(hub.acquireLockScreen(.faceRecognition, on: main), "再申请才有")

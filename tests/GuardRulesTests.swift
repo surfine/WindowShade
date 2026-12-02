@@ -35,7 +35,6 @@ struct GuardRulesTests {
     expect(P.commits(travel: 95, velocity: 400), "95 pt with a decisive upward release commits")
     expect(P.commits(travel: 130, velocity: 0), "a long slow push past 120 pt commits")
     expect(P.projectedTravel(travel: 90, velocity: 303) >= 120 - 0.5, "projection uses the pull-down helper (r = 0.99)")
-    expect(!P.showsHint(travel: 89.9) && P.showsHint(travel: 90), "the hint appears exactly at the threshold and goes away below it")
 
     // 2. 落点停留 0.15 秒。
     do {

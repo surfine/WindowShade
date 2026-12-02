@@ -253,15 +253,6 @@ enum StatusMenuLayout {
         ("ws2GoToCodingSession", "顶层", "进行中才出现的动态行"),
     ]
 
-    /// 动态行：番茄钟进行中一行，编程会话每个等你的会话一行；都没有就一行也没有。
-    /// 有置顶窗口时再加一行「置顶的窗口（N）▸」。
-    static func dynamicRowIDs(focusActive: Bool, waitingCodingSessions: Int, pinnedCount: Int = 0,
-                              accessibilityOff: Bool = false) -> [String] {
-        (accessibilityOff ? [accessibilityRowID] : [])
-            + (focusActive ? [focusRowID] : []) + Array(repeating: codingRowID, count: max(0, waitingCodingSessions))
-            + (pinnedCount > 0 ? [pinnedRowID] : [])
-    }
-
     static func pinnedRowTitle(count: Int) -> String {
         WSL10n.text("menu.pinnedRowTitle", zh: "置顶的窗口（%@）", String(count))
     }

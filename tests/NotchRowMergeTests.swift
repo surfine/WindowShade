@@ -14,33 +14,27 @@ struct NotchRowMergeTests {
     @MainActor static func main() {
         var t = TestSuite("M11")
         typealias Cell = NotchFocusController.Cell
-        let cell = NotchRow.cellWidth, gap = NotchRow.cellGap, pitch = NotchRow.pitch
+        let gap = NotchRow.cellGap, pitch = NotchRow.pitch
 
         // MARK: 分段与坐标
 
         t.section("M11-01", "只有窗口：没有竖线，坐标和原来一样")
         let windowsOnly = NotchRow.layout(windows: 3, ongoing: 0)
-        t.expect(!windowsOnly.hasDivider && windowsOnly.dividerX == nil, "没有正在进行的事就没有竖线")
+        t.expect(!windowsOnly.hasDivider && windowsOnly.dividerXs.isEmpty, "没有正在进行的事就没有竖线")
         t.expect(windowsOnly.contentWidth == 3 * pitch - gap, "三格：3×132−8")
         t.expect(windowsOnly.x(ofCell: 0) == 0 && windowsOnly.x(ofCell: 2) == 2 * pitch, "格子之间还是 132")
         t.expect(windowsOnly.islandWidth(minimum: 0) == 3 * pitch + 20, "岛宽是 n×132+20，两边边距 14")
         t.expect(NotchRow.layout(windows: 0, ongoing: 0).islandWidth(minimum: 232) == 232, "一格都没有：用最小宽度")
-        t.expect(windowsOnly.dividerFrame(inRowWidth: 400, cellsMinY: 14, cellsHeight: 100) == nil, "没有竖线就没有外框")
 
         t.section("M11-02", "窗口在左、竖线、正在进行的在右")
         let both = NotchRow.layout(windows: 2, ongoing: 2)
         t.expect(both.hasDivider && both.count == 4, "两段都有格子才有竖线")
-        t.expect(both.dividerX == 2 * pitch, "竖线在最后一个窗口格右边的间隙里：窗口右边缘 + 8")
+        t.expect(both.dividerXs.first == 2 * pitch, "竖线在最后一个窗口格右边的间隙里：窗口右边缘 + 8")
         t.expect(both.x(ofCell: 1) == pitch, "左段格子位置不变")
         t.expect(both.x(ofCell: 2) == 2 * pitch + 1 + gap, "右段第一格：竖线 1pt 之后再空 8")
         t.expect(both.x(ofCell: 3) == 3 * pitch + 1 + gap, "右段第二格接着排")
         t.expect(both.contentWidth == 4 * pitch - gap + (1 + gap), "内容宽度比没有竖线多 1+8")
         t.expect(both.islandWidth(minimum: 0) == both.contentWidth + 28, "岛宽 = 内容 + 两边各 14")
-        let line = both.dividerFrame(inRowWidth: 600, cellsMinY: 14, cellsHeight: 100)
-        t.expect(line?.width == 1 && line?.y == 24 && line?.height == 80, "竖线 1pt 宽，上下各留 10pt")
-        t.expect(line?.x == (600 - both.contentWidth) / 2 + 2 * pitch, "竖线跟着整排居中")
-        t.expect(abs((line?.x ?? 0) - (both.leading(inRowWidth: 600) + both.x(ofCell: 1) + cell + gap)) < 0.001,
-                 "竖线正好在左段最后一格右边 8pt")
         t.expect(NotchRow.dividerWhite == 0.2 && NotchRow.dividerInset == 10, "白 0.2、上下各留 10")
 
         t.section("M11-03", "只有右段：没有竖线")

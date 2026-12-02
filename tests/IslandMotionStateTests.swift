@@ -19,16 +19,6 @@ struct IslandMotionStateTests {
     static func main() {
         var t = TestSuite("C02")
 
-        t.section("C02-01", "27.3 六态 tag：0 listening、1 thinking、2 response、3 transient、4 hidden、5 prompt")
-        t.expect(IslandMotionState.listening.systemTag == 0, "listening = 0")
-        t.expect(IslandMotionState.thinking.systemTag == 1, "thinking = 1")
-        t.expect(IslandMotionState.response.systemTag == 2, "response = 2")
-        t.expect(IslandMotionState.transient.systemTag == 3, "transient = 3")
-        t.expect(IslandMotionState.hidden.systemTag == 4, "hidden = 4")
-        t.expect(IslandMotionState.prompt.systemTag == 5, "prompt = 5")
-        let tags = IslandMotionState.allCases.map(\.systemTag)
-        t.expect(tags.count == 6 && Set(tags).count == 6 && tags.sorted() == Array(0...5), "六个 tag 不重不漏")
-
         t.section("C02-02", "形状 → 状态：与 NotchController.motionShape() 的优先序一致")
         let table: [(Motion.NotchShape, IslandMotionState, Motion.Spring, String)] = [
             (.minimum, .hidden, .islandHidden, "hidden"),

@@ -40,7 +40,6 @@ import Foundation
         precondition(gate.valueChanged(.volume, at: 10.7, context: free) == .ignore(.noKey), "过了窗口不算")
         // 按的是音量键，亮度自己变了不算。
         precondition(gate.valueChanged(.brightness, at: 10.05, context: free) == .ignore(.noKey))
-        precondition(gate.recentlyPressed(.volume, at: 10.3) && !gate.recentlyPressed(.brightness, at: 10.3))
     }
 
     static func valueWithoutKey() {

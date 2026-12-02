@@ -28,8 +28,6 @@ enum IslandMetrics {
 
     /// 紧凑每耳宽的上限（主体 + 肩，iOS 52.33 至 62.33 取下限）。刘海屏的耳按内容定宽（`compactBody`），这里是天花板。
     static let compactEarWidth: CGFloat = 52.33
-    /// 紧凑每耳宽的上限（音量、亮度的耳以后照它收窄；这一批不动那两耳）。
-    static let compactEarMaxWidth: CGFloat = 62.33
     /// iOS 紧凑高 36.67（HIG 的数，iPhone 上浮着的岛）。刘海屏的两耳不用它：耳高 = 刘海高（`compactEarsRect`），
     /// 画 36.67 会在刘海底角旁鼓出 3.17 的台阶（《两耳的岛》对照账第 2 行）。留作参考与编程会话卡的比例尺。
     static let compactHeight: CGFloat = 36.67
@@ -88,7 +86,6 @@ enum IslandMetrics {
     /// 刘海屏展开宽（iOS 上限 408，2026-11-05 回到 408）：刘海占了 185，左右那一条各剩 97.5 能放东西。
     /// 外接屏照 11-04 用 `iosExpandedWidth` 371，按屏取用 `expandedWidth(virtual:)`。
     static let expandedWidth: CGFloat = 408
-    static let expandedMinimumWidth: CGFloat = 371
     /// 那一排、提醒多宽：刘海屏 408，没有刘海的外接屏 371。
     static func expandedWidth(virtual: Bool) -> CGFloat { virtual ? iosExpandedWidth : expandedWidth }
     /// 提醒的总高（从屏幕顶边量起）。内容多时可到 `expandedMaximumHeight`。

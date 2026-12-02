@@ -7,10 +7,6 @@ enum SystemIslandPolicy {
     /// `hw.model` 的值，例如 "Mac16,1"。真机量过再填；空表 = 没有任何一台让开。
     static let modelIdentifiers: Set<String> = []
 
-    static func hasSystemIsland(modelIdentifier: String) -> Bool {
-        modelIdentifiers.contains(modelIdentifier)
-    }
-
     /// 这块屏的面板要不要让开：只有内建屏、并且这台机器有系统的岛。
     static func yields(isBuiltin: Bool, modelIdentifier: String, in list: Set<String>? = nil) -> Bool {
         guard isBuiltin else { return false }

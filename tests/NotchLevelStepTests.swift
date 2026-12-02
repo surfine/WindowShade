@@ -275,6 +275,5 @@ import Foundation
         precondition(gate.valueChanged(.keyboardLight, at: 1.7, context: .init()) == .ignore(.noKey))
         // 按的是键盘灯，音量自己变了不算。
         precondition(gate.valueChanged(.volume, at: 1.1, context: .init()) == .ignore(.noKey))
-        precondition(gate.recentlyPressed(.keyboardLight, at: 1.3) && !gate.recentlyPressed(.volume, at: 1.3))
     }
 }

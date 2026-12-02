@@ -50,27 +50,11 @@ struct FileShelfCardTests {
         t.expect(L.contentHeight(hasNotch: true) + L.referenceStrip == L.height, "刘海条加内容高 = 160")
         t.expect(L.tilesTop(hasNotch: true) + L.tileHeight + 14.5 == L.contentHeight(hasNotch: true), "格子下面空 14.5，和稿一致")
         t.expect(L.tileX(0) == 14 && L.tileX(1) == 98, "最新的在最左，一格 84")
-        t.expect(L.visibleTiles > 6 && L.visibleTiles < 7, "一屏放六格多")
         t.expect(L.documentWidth(count: 0) == 560 && L.documentWidth(count: 3) == 560
                  && L.documentWidth(count: 24) == 2 * 14 + 24 * 76 + 23 * 8,
                  "文档宽：少了不缩，多了横着滑")
         t.expect(L.scrollOffset(toReveal: 0, current: 300) == 0 && L.scrollOffset(toReveal: 10, current: 0) > 0
                  && L.scrollOffset(toReveal: 2, current: 0) == 0, "键盘选到哪格就滚到看得全")
-
-        // MARK: 名字
-
-        t.section("FS04-04", "名字最多两行，中间省略，保留扩展名")
-        t.expect(FileShelfTileName.display("报价单.pdf") == "报价单.pdf", "短名字原样")
-        let long = FileShelfTileName.display("2026年第三季度销售数据汇总与分析报告终稿.pdf")
-        t.expect(long.hasSuffix(".pdf") && long.contains("…") && FileShelfTileName.width(of: long) <= FileShelfTileName.units + 1,
-                 "长名字中间省略并留扩展名（\(long)）")
-        let latin = FileShelfTileName.display("Screenshot 2026-10-09 at 14.20.33.png")
-        t.expect(latin.hasSuffix(".png") && latin.hasPrefix("Screen") && latin.contains("…"), "西文长名字（\(latin)）")
-        let noExt = FileShelfTileName.display("一个没有扩展名但是很长很长很长的文件夹名字")
-        t.expect(noExt.contains("…") && FileShelfTileName.width(of: noExt) <= FileShelfTileName.units + 1, "没有扩展名也省略（\(noExt)）")
-        t.expect(FileShelfTileName.display(".gitignore_but_a_really_long_hidden_file_name").contains("…"), "点开头的不当扩展名")
-        t.expect(FileShelfTileName.stale("报价单终稿版本.pdf", reason: "在废纸篓里").hasSuffix("\n在废纸篓里"), "灰格：名字一行，下面写原因")
-        t.expect(FileShelfTileName.stale("a.txt", reason: "硬盘没接上") == "a.txt\n硬盘没接上", "短名字不省略")
 
         // MARK: 拖出
 

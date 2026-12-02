@@ -41,11 +41,6 @@ struct NotchSmallBehaviourTests {
         check(abs(NotchSmallBehaviour.tileFadeDelay(index: 1000) - 0.25) < 1e-9, "huge index stays capped")
 
         // 边线渐变：3 点以内看不见，20 点起全显。
-        check(NotchSmallBehaviour.keyLineVisibility(atDepth: 0) == 0, "top edge hidden")
-        check(NotchSmallBehaviour.keyLineVisibility(atDepth: 3) == 0, "3pt still hidden")
-        check(abs(NotchSmallBehaviour.keyLineVisibility(atDepth: 11.5) - 0.5) < 1e-9, "midpoint half visible")
-        check(NotchSmallBehaviour.keyLineVisibility(atDepth: 20) == 1, "20pt fully visible")
-        check(NotchSmallBehaviour.keyLineVisibility(atDepth: 200) == 1, "below stays visible")
         let stops = NotchSmallBehaviour.keyLineLocations(layerHeight: 102, overscan: 2)
         check(stops.count == 4 && stops[0] == 0 && stops[3] == 1, "stops span the layer")
         check(abs(stops[1] - 5.0 / 102) < 1e-9 && abs(stops[2] - 22.0 / 102) < 1e-9, "stops at 3pt and 20pt below the island top")

@@ -42,29 +42,17 @@ struct MenuStructureTests {
         let plain = makeMenu(dynamic: [], hiddenExtras: 2)
         check(StatusMenuLayout.visibleFixedIDs(in: plain) == ids, "固定项按顺序可见")
         let busy = makeMenu(
-            dynamic: StatusMenuLayout.dynamicRowIDs(focusActive: true, waitingCodingSessions: 2), hiddenExtras: 2)
+            dynamic: [StatusMenuLayout.focusRowID, StatusMenuLayout.codingRowID, StatusMenuLayout.codingRowID], hiddenExtras: 2)
         check(StatusMenuLayout.visibleFixedIDs(in: busy) == ids, "有动态行时固定项仍是同样 9 项")
         check(busy.items.count == plain.items.count + 4, "动态行 3 条加 1 条分隔线")
 
-        // 动态行只在进行中出现。
-        check(StatusMenuLayout.dynamicRowIDs(focusActive: false, waitingCodingSessions: 0).isEmpty, "没有进行中就没有动态行")
-        check(StatusMenuLayout.dynamicRowIDs(focusActive: true, waitingCodingSessions: 0)
-                == [StatusMenuLayout.focusRowID], "番茄钟进行中一行")
-        check(StatusMenuLayout.dynamicRowIDs(focusActive: false, waitingCodingSessions: 2)
-                == [StatusMenuLayout.codingRowID, StatusMenuLayout.codingRowID], "每个等你的会话一行")
-
         // 有置顶窗口：多一行动态行，固定项不变；没有则不在。
-        check(StatusMenuLayout.dynamicRowIDs(focusActive: false, waitingCodingSessions: 0, pinnedCount: 0).isEmpty,
-              "没有置顶就没有置顶行")
-        let pinnedIDs = StatusMenuLayout.dynamicRowIDs(focusActive: false, waitingCodingSessions: 0, pinnedCount: 2)
-        check(pinnedIDs == [StatusMenuLayout.pinnedRowID], "有置顶多一行")
+        let pinnedIDs = [StatusMenuLayout.pinnedRowID]
         let withPins = makeMenu(dynamic: pinnedIDs, hiddenExtras: 2)
         check(StatusMenuLayout.visibleFixedIDs(in: withPins) == ids, "有置顶时顶层仍是同样 9 项")
         check(withPins.items.count == plain.items.count + 2, "置顶行加分隔线")
         check(StatusMenuLayout.pinnedRowTitle(count: 2) == "置顶的窗口（2）", "置顶行名")
         // 辅助功能没开：最上面多一行，不算在固定 9 项里。
-        let axIDs = StatusMenuLayout.dynamicRowIDs(focusActive: true, waitingCodingSessions: 0, accessibilityOff: true)
-        check(axIDs.first == StatusMenuLayout.accessibilityRowID && axIDs.count == 2, "辅助功能那一行排在动态行最前")
         let withAX = makeMenu(dynamic: [StatusMenuLayout.accessibilityRowID], hiddenExtras: 2)
         check(StatusMenuLayout.visibleFixedIDs(in: withAX) == StatusMenuLayout.visibleFixedIDs(in: plain),
               "辅助功能那一行不占固定 9 项")

@@ -354,9 +354,6 @@ struct AwayList: Equatable, Sendable {
         return true
     }
 
-    /// 那一排收起了（指针移开、Esc、点别处）：清掉。
-    mutating func rowClosed() { cells = [] }
-
     enum Tap: Equatable, Sendable {
         /// 没有反应：窄格、只是一句话的格子、已经不在了的格子、列表里没有的编号。
         case refused
