@@ -24,7 +24,7 @@ struct NotchIslandMetricsTests {
 
         t.section("IM-02", "别处的数字跟着 IslandMetrics 走（真机量过只改一个文件）")
         t.expect(NotchRoomPolicy.fullSide == M.compactEarWidth && NotchRoomPolicy.legacyActivitySide == M.compactEarWidth, "耳宽规则")
-        t.expect(NotchRoomPolicy.minimalWidth == M.minimalDiameter && NotchRoomPolicy.minimalGap == M.minimalGap, "最小形宽与间距")
+        t.expect(NotchRoomPolicy.minimalGap == M.minimalGap, "最小形间距")
         let size = NotchMinimalPresentation.size(for: .notched)
         t.expect(size.width == M.minimalDiameter && size.height == M.minimalDiameter, "第二个活动分出的是正圆")
         t.expect(NotchMinimalPresentation.islandExtent(for: .notched) == M.compactEarWidth, "岛伸出的宽 = 一只耳")

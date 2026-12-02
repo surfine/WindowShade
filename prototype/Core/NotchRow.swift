@@ -29,8 +29,6 @@ enum NotchRow {
     static let pitch = cellWidth + cellGap
     /// 岛的外框到格子的边距。
     static let edgeMargin = 14.0
-    static let cellRadius = 14.0
-    static let outerRadius = 28.0
     static let dividerWidth = 1.0
     /// 竖线上下各留多少。
     static let dividerInset = 10.0

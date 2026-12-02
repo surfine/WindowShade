@@ -24,9 +24,6 @@ struct StripNotchExchangeTests {
 
         expect(X.reachBelow == 84 && X.reachSide == 170, "范围：刘海下方 84 点、左右 170 点")
         expect(X.landingSize == CGSize(width: 340, height: 84) && X.landingRadius == 22, "落点小岛 340 × 84、圆角 22")
-        expect(X.expandedRadius == CGFloat(NotchRow.outerRadius) && X.rowCellWidth == CGFloat(NotchRow.cellWidth)
-               && X.rowCellRadius == CGFloat(NotchRow.cellRadius),
-               "展开那一排的圆角 28、格子 124 宽圆角 14，和刘海那一排的尺寸一致")
         expect(X.landingLine == "松手收进刘海", "落点上写“松手收进刘海”")
         let below = notch.minY - 84
         expect(X.isInReach(pointer: CGPoint(x: notch.midX, y: notch.minY - 10), notch: notch), "刘海正下方 10 点：在范围里")

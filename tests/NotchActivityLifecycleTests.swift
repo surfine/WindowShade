@@ -300,12 +300,11 @@ struct NotchActivityLifecycleTests {
         var store = NotchActivityStore()
         _ = store.upsert(item("d", .download, at: 0, staleAt: 30, progress: .fraction(0.4)), now: 1)
         let fresh = store.visible[0]
-        expect(NotchEarText.earAlpha(fresh) == 1 && NotchEarText.trailing(fresh) == "40%", "没过期：全亮、写百分比")
+        expect(NotchEarText.trailing(fresh) == "40%", "没过期：写百分比")
         expect(NotchEarText.spoken("下载", stale: false) == "下载", "没过期不加话")
         store.prune(now: 31)
         let stale = store.visible[0]
         expect(stale.isStale, "过了 30 秒没进展：过期")
-        expect(NotchEarText.earAlpha(stale) == 0.5, "过期 0.5 透明")
         expect(NotchEarText.trailing(stale) == "—", "右耳写“—”，增强对比度时也靠它认")
         expect(NotchEarText.spoken("下载，40%", stale: true) == "下载，40%，可能已停", "读屏念“可能已停”")
         let cell = NotchRow.ongoingCells(from: [stale]).first

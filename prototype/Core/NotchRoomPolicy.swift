@@ -33,7 +33,6 @@ enum NotchRoomPolicy {
     /// 一次量最多问几次：每边 10 个点 + 1 次读帧。
     static var queryBudget: Int { 2 * (probesPerSide + 1) }
     /// 刘海屏最小形：直径 36.67 的圆（IslandMetrics），和岛、彼此之间隔 6；最多两颗。
-    static let minimalWidth: CGFloat = IslandMetrics.minimalDiameter
     static let minimalGap: CGFloat = IslandMetrics.minimalGap
 
     // MARK: 怎么量

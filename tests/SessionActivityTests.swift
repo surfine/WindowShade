@@ -228,8 +228,6 @@ import Foundation
     static func testWindowMatch() {
         typealias M = AgentSessionWindowMatch
         let home = "/Users/a"
-        expect(M.terminalBundleIDs == ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable"],
-               "四个终端的 bundle ID")
         expect(M.strength(cwd: "/Users/a/proj", title: nil, document: "file:///Users/a/proj/", home: home) == .strong, "AXDocument 是 file 地址")
         expect(M.strength(cwd: "/Users/a/proj", title: nil, document: "file://localhost/Users/a/proj", home: home) == .strong, "带 localhost 的 file 地址")
         expect(M.strength(cwd: "/Users/a/proj", title: nil, document: "/Users/a/proj", home: home) == .strong, "AXDocument 直接是路径")

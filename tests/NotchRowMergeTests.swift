@@ -42,7 +42,6 @@ struct NotchRowMergeTests {
         t.expect(abs((line?.x ?? 0) - (both.leading(inRowWidth: 600) + both.x(ofCell: 1) + cell + gap)) < 0.001,
                  "竖线正好在左段最后一格右边 8pt")
         t.expect(NotchRow.dividerWhite == 0.2 && NotchRow.dividerInset == 10, "白 0.2、上下各留 10")
-        t.expect(NotchRow.outerRadius - NotchRow.edgeMargin == NotchRow.cellRadius, "外框 28 − 边距 14 = 格子 14：同心不变")
 
         t.section("M11-03", "只有右段：没有竖线")
         let rightOnly = NotchRow.layout(windows: 0, ongoing: 2)
