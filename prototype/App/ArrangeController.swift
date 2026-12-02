@@ -40,7 +40,7 @@ extension AppDelegate {
                 for (proxy, handler) in savedHandlers { proxy.onResize = handler }
                 return
             }
-            let duration = moves.map { $0.window.animationResizeTime($0.frame) }.max() ?? 0.2
+            let duration = moves.map { $0.window.animationResizeTime($0.frame) }.max()!
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = duration
                 for move in moves { move.window.animator().setFrame(move.frame, display: true) }
@@ -140,7 +140,7 @@ extension AppDelegate {
                           height: visibleFrame.height)
         let widgets = widgetFrames.filter { screen.frame.intersects($0) && lane.intersects($0) }
         guard !widgets.isEmpty else { return nil }
-        let widgetBottom = widgets.map(\.minY).min() ?? visibleFrame.maxY
+        let widgetBottom = widgets.map(\.minY).min()!
         let gap = max(18, proxyTitleBarHeight * 0.6)
         return max(visibleFrame.minY, widgetBottom - gap)
     }
@@ -154,8 +154,8 @@ extension AppDelegate {
                           height: visibleFrame.height)
         let widgets = widgetFrames.filter { screen.frame.intersects($0) && lane.intersects($0) }
         guard !widgets.isEmpty else { return nil }
-        let minX = widgets.map(\.minX).min() ?? visibleFrame.minX
-        let width = max(240, widgets.map(\.width).max() ?? NativeProxyTitleContentView.arrangedColumnFallbackWidth)
+        let minX = widgets.map(\.minX).min()!
+        let width = max(240, widgets.map(\.width).max()!)
         return NSRect(x: minX, y: visibleFrame.minY, width: width, height: visibleFrame.height)
     }
 
@@ -229,7 +229,6 @@ extension AppDelegate {
                   let overlay = state.overlay else { return nil }
             return (id, state, overlay)
         }
-        guard !entries.isEmpty else { return }
         arrangeShadedEntries(entries, reason: "focus")
     }
 
@@ -267,8 +266,8 @@ extension AppDelegate {
             let verticalGap: CGFloat = 14
             let widestExisting = group.map {
                 arrangedDisplayWidth(for: $0.1, overlay: $0.2, visibleFrame: visible)
-            }.max() ?? visible.width
-            let tallestBar = max(1, group.map { $0.2.frame.height }.max() ?? proxyTitleBarHeight)
+            }.max()!
+            let tallestBar = max(1, group.map { $0.2.frame.height }.max()!)
             let stepY = tallestBar + verticalGap
             let startTop: CGFloat
             if usesOriginalHousekeepingColumnLayout {
@@ -304,7 +303,7 @@ extension AppDelegate {
                 let stairDepthCap = 4
                 stairStepX = group.map {
                     arrangedStairStepWidth(for: $0.1, visibleFrame: visible)
-                }.max() ?? max(10, ProxyTitleLayoutMetrics.trafficLightDiameter * 0.95)
+                }.max()!
                 let maxStairOffset = CGFloat(stairDepthCap) * stairStepX
                 columnWidth = widestExisting
                 columnStep = min(max(widestExisting + maxStairOffset + columnGap,

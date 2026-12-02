@@ -108,7 +108,6 @@ enum FileDropCell: Int, CaseIterable, Sendable {
 
 /// 现在的事实：文件架开没开、满没满，隔空投送能不能用、是不是正忙。
 struct FileDropEnvironment: Equatable, Sendable {
-    var shelfEnabled = true
     var shelfFull = false
     var airDropAvailable = true
     var airDropBusy = false
@@ -142,7 +141,6 @@ enum FileDropPlan {
     static func state(of cell: FileDropCell, kind: FileDragKind, env: FileDropEnvironment) -> FileDropCellState {
         switch cell {
         case .stage:
-            if !env.shelfEnabled { return FileDropCellState(enabled: false, reason: WSL10n.text("fileDrag.reason.shelfOff", zh: "文件架没开")) }
             if env.shelfFull { return FileDropCellState(enabled: false, reason: WSL10n.text("fileDrag.reason.shelfFull", zh: "文件架满了")) }
             return FileDropCellState(enabled: true, reason: nil)
         case .airDrop:

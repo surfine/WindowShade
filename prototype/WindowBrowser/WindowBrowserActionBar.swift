@@ -106,9 +106,6 @@ final class WindowBrowserActionBar: NSView {
 
     /// 紧凑操作条末尾固定的“更多操作”入口：不随动作数量变化，始终可在
     /// 悬停/选中状态的一条里发现（右键菜单仍然是同一份菜单）。
-    var showsMoreButton = true {
-        didSet { fittedWidth = nil }
-    }
     private var fittedWidth: CGFloat?
     private(set) var moreButtonIdentifier = "window-browser-more"
 
@@ -147,21 +144,19 @@ final class WindowBrowserActionBar: NSView {
             buttons.append(button)
         }
         // 溢出入口：始终放在末尾，像系统工具栏一样靠右。
-        if showsMoreButton {
-            let more = WindowBrowserActionButton(title: "", target: target, action: action)
-            more.isBordered = false
-            more.bezelStyle = .regularSquare
-            more.imagePosition = .imageOnly
-            more.image = WindowBrowserSymbol.image(named: "ellipsis",
-                                                   accessibilityDescription: WSL10n.text("browser.more.actions", zh: "更多操作"),
-                                                   pointSize: buttonPointSize)
-            if more.image == nil { more.title = WSL10n.text("say.more", zh: "更多") }
-            more.toolTip = WSL10n.text("browser.more.tooltip", zh: "更多操作（与右键菜单相同）")
-            more.setAccessibilityLabel(WSL10n.text("browser.more.actions", zh: "更多操作"))
-            more.identifier = NSUserInterfaceItemIdentifier(moreButtonIdentifier)
-            addSubview(more)
-            buttons.append(more)
-        }
+        let more = WindowBrowserActionButton(title: "", target: target, action: action)
+        more.isBordered = false
+        more.bezelStyle = .regularSquare
+        more.imagePosition = .imageOnly
+        more.image = WindowBrowserSymbol.image(named: "ellipsis",
+                                               accessibilityDescription: WSL10n.text("browser.more.actions", zh: "更多操作"),
+                                               pointSize: buttonPointSize)
+        if more.image == nil { more.title = WSL10n.text("say.more", zh: "更多") }
+        more.toolTip = WSL10n.text("browser.more.tooltip", zh: "更多操作（与右键菜单相同）")
+        more.setAccessibilityLabel(WSL10n.text("browser.more.actions", zh: "更多操作"))
+        more.identifier = NSUserInterfaceItemIdentifier(moreButtonIdentifier)
+        addSubview(more)
+        buttons.append(more)
     }
 
     func reset() {
@@ -210,7 +205,6 @@ final class WindowBrowserActionBar: NSView {
         guard fittedWidth != availableWidth else { return }
         fittedWidth = availableWidth
         for button in buttons { button.isHidden = false }
-        guard showsMoreButton else { return }
         while requiredWidth > max(0, availableWidth),
               let trailing = buttons.dropLast().last(where: { !$0.isHidden }) {
             trailing.isHidden = true

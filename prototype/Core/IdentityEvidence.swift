@@ -34,12 +34,11 @@ struct IdentityEvidence: Equatable, Sendable {
 /// 某个用途要证据时，证据至少要满足什么。字段只会让门槛更高，默认值就是最严的那一档。
 struct IdentityEvidenceBar: Equatable, Sendable {
     var cameraClasses: Set<IdentityEvidence.CameraClass> = [.builtIn]
-    var requireCalibratedThreshold = true
     var cues: Set<IdentityEvidence.Cue> = [.turnChallenge]
 
     func admits(_ evidence: IdentityEvidence) -> Bool {
         evidence.isWellFormed && cameraClasses.contains(evidence.cameraClass)
-            && (!requireCalibratedThreshold || evidence.thresholdCalibrated)
+            && evidence.thresholdCalibrated
             && cues.isSubset(of: evidence.cues)
     }
 }

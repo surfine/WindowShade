@@ -180,8 +180,8 @@ func nativeTitleStripLooksBroken(_ image: CGImage, logicalHeight: CGFloat) -> (B
     guard samples > 0 else { return (false, "empty-sample") }
     let opaqueRatio = CGFloat(opaque) / CGFloat(samples)
     let strongRows = rowCoverages.filter { $0 >= 0.78 }.count
-    let strongRowRatio = rowCoverages.isEmpty ? CGFloat(0) : CGFloat(strongRows) / CGFloat(rowCoverages.count)
-    let medianRowCoverage = rowCoverages.sorted()[max(0, rowCoverages.count / 2)]
+    let strongRowRatio = CGFloat(strongRows) / CGFloat(rowCoverages.count)
+    let medianRowCoverage = rowCoverages.sorted()[rowCoverages.count / 2]
 
     func materialCoverage(xRange: Range<Int>, yRange: Range<Int>) -> CGFloat {
         var material = 0

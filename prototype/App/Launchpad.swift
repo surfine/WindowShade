@@ -593,7 +593,7 @@ final class LaunchpadPager {
     /// 仅主屏幕允许负一屏；文件夹仍从零开始。
     var minimumPage = 0
     var count = 1 {
-        didSet { if page > count - 1 { page = max(count - 1, 0) } }
+        didSet { if page > count - 1 { page = count - 1 } }
     }
     private(set) var page = 0
     /// 拖出去多少页（往左拖为正）。

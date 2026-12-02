@@ -804,7 +804,7 @@ final class NotchController {
         fileDragKind = kind
         fileDragSuppressed = false
         fileDragAirDropAsked = false
-        fileDragEnv = FileDropEnvironment(shelfEnabled: true, shelfFull: false, airDropAvailable: true,
+        fileDragEnv = FileDropEnvironment(shelfFull: false, airDropAvailable: true,
                                           airDropBusy: activities.isSharing)
         cancelDrag()
         for panel in panels.values where !panel.yieldsToSystem { panel.beginFileDrop(kind: kind, env: fileDragEnv) }

@@ -14744,29 +14744,6 @@
         }
       }
     },
-    "fileDrag.reason.shelfOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The file shelf is off"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件架没开"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "檔案架沒開"
-          }
-        }
-      }
-    },
     "fileDrag.reason.textNoApp": {
       "extractionState": "manual",
       "localizations": {

@@ -83,8 +83,6 @@ struct FileDragSensorTests {
         expect(FileDropPlan.state(of: .openWith, kind: .text, env: env) == FileDropCellState(enabled: false, reason: "文字挑不了 App"), "文字挑不了 App")
         expect(!FileDropPlan.state(of: .openWith, kind: .image, env: env).enabled, "图片也挑不了 App")
         expect(FileDropPlan.state(of: .openWith, kind: .link, env: env).enabled, "链接能用 App 打开（只亮浏览器）")
-        var off = env; off.shelfEnabled = false
-        expect(!FileDropPlan.state(of: .stage, kind: files, env: off).enabled, "文件架没开：暂存灰着")
         var busy = env; busy.airDropBusy = true
         expect(FileDropPlan.state(of: .airDrop, kind: files, env: busy).reason == "正在隔空投送", "上一次隔空投送还没完")
 

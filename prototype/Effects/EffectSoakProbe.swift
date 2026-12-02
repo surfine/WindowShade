@@ -151,7 +151,7 @@ final class EffectSoakProbe {
     var row: [String: Any] = [
       "elapsed": now - started, "residentBytes": Self.residentBytes(), "sensorReadings": readings,
       "sensorReadP95ms": times.isEmpty
-        ? 0 : times[min(times.count - 1, Int(Double(times.count) * 0.95))],
+        ? 0 : times[Int(Double(times.count) * 0.95)],
       "displayTicks": ticks, "capturedFrames": session?.source.frame()?.id ?? 0,
       "phase": script.phase(at: now - started)?.rawValue ?? "none",
       "renderFields": Self.jsonFields(session?.renderer.metricFields() ?? [:]),

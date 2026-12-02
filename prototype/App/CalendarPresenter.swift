@@ -57,14 +57,11 @@ enum CalendarEarImage {
         track.lineWidth = 2.4
         NSColor.white.withAlphaComponent(0.18).setStroke()
         track.stroke()
-        let value = CGFloat(min(1, max(0, fraction)))
-        if value > 0 {
-            let arc = NSBezierPath()
-            arc.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: 90 - 360 * value, clockwise: true)
-            arc.lineWidth = 2.4; arc.lineCapStyle = .round
-            color(colorRGB).setStroke()
-            arc.stroke()
-        }
+        let arc = NSBezierPath()
+        arc.appendArc(withCenter: center, radius: radius, startAngle: 90, endAngle: 90 - 360 * CGFloat(fraction), clockwise: true)
+        arc.lineWidth = 2.4; arc.lineCapStyle = .round
+        color(colorRGB).setStroke()
+        arc.stroke()
         if let glyph = NSImage(systemSymbolName: "calendar", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: side * 0.4, weight: .semibold).applying(.init(paletteColors: [.white]))) {
             let g = glyph.size

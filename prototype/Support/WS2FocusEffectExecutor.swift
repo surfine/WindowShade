@@ -11,7 +11,6 @@ import Foundation
     private(set) var plan = WS2FocusEffectPlan()
     private let port: any WS2FocusMutationPort
     private var worker: Task<Void, Never>?
-    var onBlocked: (() -> Void)?
     init(port: any WS2FocusMutationPort) { self.port = port }
     func transition(run: WS2.Token?, windows: [WS2FocusEffectPlan.Window]) throws {
         try plan.transition(run: run, windows: windows); pump()
@@ -25,8 +24,8 @@ import Foundation
         worker = Task { [self] in
             while let operation = plan.next() {
                 let outcome = await port.perform(operation, mayCommit: { [weak self] in self?.plan.mayCommit(operation) == true })
-                do { try plan.complete(operation, outcome) } catch { onBlocked?(); break }
-                if plan.blocked { onBlocked?(); break }
+                do { try plan.complete(operation, outcome) } catch { break }
+                if plan.blocked { break }
             }
             worker = nil
         }

@@ -204,7 +204,6 @@ struct StripNotchExchangeTests {
         expect(NotchRow.leftSegment(tucked: 7, parked: 5, expanded: true) == (7, 1), "总数不超过左段上限 8：卷轴列让位给收着的窗口")
         expect(NotchRow.leftSegment(tucked: 12, parked: 5, expanded: true) == (8, 0), "收着的窗口多到占满：卷轴列放不下")
         expect(NotchRow.leftSegment(tucked: 0, parked: 3, expanded: true) == (0, 3), "没有收着的窗口：只有卷轴列")
-        expect(NotchRow.leftSegment(tucked: -1, parked: -2, expanded: true) == (0, 0), "负数当 0")
         expect(NotchRow.canDragOut(cellID: 40, parkedCellIDs: [41, 42]), "收着的窗口能拖出来")
         expect(!NotchRow.canDragOut(cellID: 41, parkedCellIDs: [41, 42]), "卷轴列的格子点一下是滑进来，不能拖")
         expect(!NotchRow.canDragOut(cellID: NotchRow.ongoingIDBase + 1, parkedCellIDs: []), "右段正在进行的事不能拖进卷轴")

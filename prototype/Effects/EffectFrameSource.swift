@@ -75,7 +75,7 @@ final class EffectFrameSource: NSObject, SCStreamOutput, SCStreamDelegate, @unch
       let fps: Double? = (delivered >= 2 && span > 0) ? Double(delivered - 1) / span : nil
       let sorted = deliveredIntervals.sorted()
       let p95: Double? =
-        sorted.isEmpty ? nil : sorted[min(sorted.count - 1, Int(Double(sorted.count) * 0.95))]
+        sorted.isEmpty ? nil : sorted[Int(Double(sorted.count) * 0.95)]
       return [
         "deliveredFrames": Double(delivered),
         "sourceFPS": fps,

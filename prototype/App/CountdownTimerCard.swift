@@ -158,7 +158,7 @@ final class CountdownTimerCard: NSView, WS2LeaseContent {
             big.textColor = (done ? Self.orange : NSColor.white).withAlphaComponent(alpha)
             let remainingFraction = timer.total > 0 ? Double(timer.remaining(at: now)) / Double(timer.total) : 0
             CATransaction.begin(); CATransaction.setDisableActions(true)
-            fill.strokeEnd = CGFloat(done ? 1 : min(1, max(0, remainingFraction)))
+            fill.strokeEnd = CGFloat(done ? 1 : min(1, remainingFraction))
             fill.opacity = Float(alpha); track.opacity = Float(alpha)
             CATransaction.commit()
             pause.image = NSImage(systemSymbolName: paused ? "play.fill" : "pause.fill", accessibilityDescription: nil)?

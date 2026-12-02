@@ -106,8 +106,8 @@ enum NotchRow {
     ///
     /// `tail`：右段末尾多一格文件架（FS-04）。它不算进“最多 3 件”（多放一格）。
     static func fit(windows: Int, ongoing: Int, tail: Bool = false, away: Int = 0, awayNarrow: Bool = false) -> Layout {
-        Layout(away: max(0, away), awayNarrow: away > 0 && awayNarrow,
-               windows: min(max(0, windows), windowLimit), ongoing: min(max(0, ongoing), ongoingLimit + (tail ? 1 : 0)))
+        Layout(away: away, awayNarrow: away > 0 && awayNarrow,
+               windows: min(windows, windowLimit), ongoing: min(ongoing, ongoingLimit + (tail ? 1 : 0)))
     }
 
     // MARK: 滚动
@@ -586,9 +586,9 @@ extension NotchRow {
     /// 左段放什么：收着的窗口排前面，停在屏幕外的卷轴列排它们后面；总数不超过左段上限。
     /// 只在这一排展开时才有卷轴列的格子；紧凑的两耳不画卷轴。
     static func leftSegment(tucked: Int, parked: Int, expanded: Bool) -> (tucked: Int, parked: Int) {
-        let t = min(max(0, tucked), windowLimit)
+        let t = min(tucked, windowLimit)
         guard expanded else { return (t, 0) }
-        return (t, min(max(0, parked), windowLimit - t))
+        return (t, min(parked, windowLimit - t))
     }
 
     /// 左段的一格能不能拖出来放回卷轴：只有收着的窗口能；右段正在进行的事和停在屏幕外的卷轴列（点一下是滑进来）都不能。

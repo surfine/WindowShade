@@ -30,7 +30,7 @@ import Cocoa
         var gate = WS2DeviceInputGate(), mapping = GamepadMapping(), sequence: UInt64 = 0
         var buttons: [(String, GCControllerButtonInput)] = []
         var last: [String:Bool] = [:], domain: WS2DeviceInputGate.Domain?
-        var neutralSticks = false, ownsFeedback = false
+        var neutralSticks = false
         var movement: Task<Void,Never>?
         var ownsHandler = false
         var previousQueue: DispatchQueue?
@@ -90,7 +90,7 @@ import Cocoa
             if e.domain != env.domain {
                 emit(.cancel(attachment:e.id,presses:e.gate.changeDomain(to:env.domain)))
                 e.domain = env.domain; e.last.removeAll(); e.neutralSticks = false
-                e.movement?.cancel(); e.movement = nil; clearFeedback(e)
+                e.movement?.cancel(); e.movement = nil
             }
             sample(e)
         }
@@ -174,24 +174,8 @@ import Cocoa
             }
         } }
     }
-    // Optional physical feedback, never a proxy for identity. No caller enables it in this patch.
-    @discardableResult func feedback(attachment:UUID,start:Float,strength:Float) -> Bool {
-        let env=environment()
-        guard start.isFinite,strength.isFinite,(0...1).contains(start),(0...0.25).contains(strength),
-              env.unlocked,env.sinkReady,!env.gameOrUnknownInFront,env.domain == .conductor,
-              let e=entries.values.first(where:{$0.id == attachment}),e.gate.enabled,
-              let pad=e.controller.extendedGamepad as? GCDualSenseGamepad else{return false}
-        if strength == 0 { clearFeedback(e);return true }
-        // SDK 27 里这个方法没有 NS_SWIFT_NAME，Swift 侧名字是 setModeFeedbackWithStartPosition(_:resistiveStrength:)。
-        pad.leftTrigger.setModeFeedbackWithStartPosition(start, resistiveStrength: strength)
-        pad.rightTrigger.setModeFeedbackWithStartPosition(start, resistiveStrength: strength);e.ownsFeedback=true;return true
-    }
-    private func clearFeedback(_ e:Entry) {
-        guard e.ownsFeedback else{return};e.ownsFeedback=false
-        if let pad=e.controller.extendedGamepad as? GCDualSenseGamepad { pad.leftTrigger.setModeOff();pad.rightTrigger.setModeOff() }
-    }
     private func suspend(_ e:Entry) {
-        let active=e.gate.suspend();e.movement?.cancel();e.movement=nil;_ = e.mapping.disconnect();clearFeedback(e)
+        let active=e.gate.suspend();e.movement?.cancel();e.movement=nil;_ = e.mapping.disconnect()
         releaseHandler(e)
         e.last.removeAll();e.neutralSticks=false
         if !active.isEmpty { emit(.cancel(attachment:e.id,presses:active)) }
