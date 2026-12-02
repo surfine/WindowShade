@@ -666,18 +666,10 @@ import Cocoa
     private func handleFocusEffects(_ effects: [FocusTimer.Effect]) {
         for effect in effects {
             switch effect {
-            case .tuckAll(let token):
-                guard WS2FocusWindowPort.restTuckAdmitted else {
-                    wlog("focus: window effects not admitted yet; counting only")
-                    continue
-                }
-                do {
-                    try focusEffects.transition(run: token, windows: focusTargets())
-                    // 窗口收着的这段时间，任意键或点一下把它们放回来；休息照走。
-                    FocusRestReturnMonitor.shared.start { [weak self] in self?.focus.handle(.dismissRestWindows) }
-                } catch { wlog("focus: plan rejected the tuck phase") }
+            case .tuckAll:
+                // 休息时整屏收起没有放开（拍板第 21 条只放开收聊天）：只计数，不动窗口。
+                continue
             case .restoreAll:
-                FocusRestReturnMonitor.shared.stop()
                 do { try focusEffects.transition(run: nil, windows: []) }
                 catch { wlog("focus: plan rejected the restore phase") }
             case .remind(let reminder):
@@ -689,10 +681,6 @@ import Cocoa
             case .sound(.restStarted): owner?.playFocusRestSound(started: true)
             case .sound(.restFinished): owner?.playFocusRestSound(started: false)
             case .tuckChat(let token):
-                guard WS2FocusWindowPort.admitted else {
-                    wlog("focus: window effects not admitted yet; counting only")
-                    continue
-                }
                 // 专注期只收私人 App 名单里那几个；不打断打字，所以不挂“任意键放回”。
                 do { try focusEffects.transition(run: token, windows: focusTargets(privateOnly: true)) }
                 catch { wlog("focus: plan rejected the chat tuck phase") }
