@@ -246,7 +246,6 @@ final class NotchContentView: NSView {
 
     /// 格子先全透明，再按序号一格一格淡入：第 i 格在形状开始后 0.09 + 0.04 × i 秒起。
     func staggerTiles(fade: TimeInterval) {
-        guard tileViews.count > 0 else { return }
         for view in tileViews where !view.isHidden { view.alphaValue = 0 }
         for (index, view) in tileViews.enumerated() where !view.isHidden {
             DispatchQueue.main.asyncAfter(deadline: .now() + NotchSmallBehaviour.tileFadeDelay(index: index)) { [weak view] in

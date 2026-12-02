@@ -62,7 +62,6 @@ struct NotchRoomPolicyTests {
         }
         t.expect(gaps, "任何长度：1–10 个点、递增、最后一个在尽头")
         t.expect(Policy.probeOffsets(reach: 1).isEmpty && Policy.probeOffsets(reach: 0).isEmpty, "没有那一段就不问")
-        t.expect(Policy.queryBudget == 22, "每边 10 个点 + 1 次读帧，共 22")
 
         t.section("LA1-02", "碰到第一项读帧，空位精确到 1 点；帧对不上就只算到确定空着的那一点")
         // 刘海右沿 x = 1000，往右量；15 点处问到一个图标，它从 1011.6 开始。

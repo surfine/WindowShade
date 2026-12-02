@@ -7,7 +7,6 @@ struct WS2DiagnosticTail: Sendable {
     private(set) var observedBytes: UInt64 = 0
     private(set) var bytes = Data()
     init(capacity: Int) { self.capacity = min(65_536, max(0, capacity)) }
-    var droppedBytes: UInt64 { observedBytes >= UInt64(bytes.count) ? observedBytes - UInt64(bytes.count) : 0 }
     mutating func append(_ input: Data) {
         let (sum, overflow) = observedBytes.addingReportingOverflow(UInt64(input.count))
         observedBytes = overflow ? .max : sum

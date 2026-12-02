@@ -328,7 +328,7 @@ struct AwayList: Equatable, Sendable {
     init?(_ summary: AwaySummary.Summary) {
         guard !summary.items.isEmpty else { return nil }
         cells = summary.items.enumerated().map { Cell(id: Self.idBase + UInt32($0.offset), item: $0.element) }
-        omitted = max(0, summary.omitted)
+        omitted = summary.omitted
     }
 
     var isEmpty: Bool { cells.isEmpty }
@@ -353,9 +353,6 @@ struct AwayList: Equatable, Sendable {
         cells = []
         return true
     }
-
-    /// 那一排收起了（指针移开、Esc、点别处）：清掉。
-    mutating func rowClosed() { cells = [] }
 
     enum Tap: Equatable, Sendable {
         /// 没有反应：窄格、只是一句话的格子、已经不在了的格子、列表里没有的编号。

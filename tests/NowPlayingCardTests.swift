@@ -289,8 +289,8 @@ import Foundation
                 && AudioOutputKind.speaker.symbol == "hifispeaker.fill", "三种图标")
         let routes = [route("这台 Mac", .mac), route("AirPods Pro", .headphones, current: true), route("Studio Display", .speaker)]
         expect(O.rows(from: routes) == routes, "列表沿用系统顺序，当前那个在原位打勾")
-        expect(O.currentKind(in: routes) == .headphones && O.currentSymbol(in: routes) == "headphones", "输出键的图标跟着当前设备")
-        expect(O.currentKind(in: [route("a", .mac)]) == nil && O.currentSymbol(in: []) == "hifispeaker.fill", "读不到当前设备时用音箱")
+        expect(O.currentKind(in: routes) == .headphones, "输出键跟着当前设备")
+        expect(O.currentKind(in: [route("a", .mac)]) == nil, "读不到当前设备")
         expect(O.spokenSelection(routes[1]) == "播放到 AirPods Pro", "选定后读屏")
     }
 

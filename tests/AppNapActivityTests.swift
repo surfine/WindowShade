@@ -24,10 +24,6 @@ struct AppNapActivityTests {
         activity.holdBase()
         expect(activity.snapshot.baseBegins == 1, "重复拿基础声明只算一次（\(activity.snapshot.baseBegins)）")
         expect(activity.snapshot.baseHeld, "基础声明已持有")
-        activity.releaseBase()
-        expect(!activity.snapshot.baseHeld, "还回去之后不再持有")
-        activity.holdBase()
-        expect(activity.snapshot.baseBegins == 2, "再拿一次是第二次（重取计数可观测）")
 
         // 交互租约：作用域进出一对，返回值原样带出来。
         let value = activity.interactive("tap-decision") { 7 }

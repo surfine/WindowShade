@@ -47,19 +47,6 @@ struct WindowBrowserRequestID: Hashable, Comparable {
     }
 }
 
-/// 当前面板会话的所有者令牌：请求代数 + 目标应用实例 + 目标代数。
-/// 异步结果回来时三者都要核对；仅核对 PID 不够，A→B→A 的旧结果必须被挡住。
-struct WindowBrowserTargetToken: Hashable {
-    let requestID: WindowBrowserRequestID
-    let application: ApplicationInstanceKey?
-    let targetGeneration: UInt64
-
-    func accepts(application: ApplicationInstanceKey, targetGeneration: UInt64) -> Bool {
-        guard let current = self.application else { return false }
-        return current == application && self.targetGeneration == targetGeneration
-    }
-}
-
 // MARK: - 状态与能力
 
 enum WindowBrowserDiscoveryConfidence: Int, Comparable {

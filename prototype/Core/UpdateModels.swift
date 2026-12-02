@@ -16,7 +16,6 @@ enum UpdateLog {
 
 enum UpdateIdentity {
     static let bundleID = "com.windowshade.prototype"
-    static let guardBundleID = "com.windowshade.prototype.update-guard"
     static let guardLabel = "com.windowshade.prototype.update-guard"
     static let guardAppName = "WindowShadeUpdateGuard.app"
     static let guardExecutableName = "WindowShadeUpdateGuard"

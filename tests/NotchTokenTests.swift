@@ -47,7 +47,6 @@ struct NotchTokenTests {
         t.expect(Motion.Fade.shapeGate == 0.40, "形状走到四成才开始淡入")
         t.expect(Motion.Fade.fadeIn(reduced: false) == 0.18 && Motion.Fade.fadeOut(reduced: false) == 0.10, "平时按令牌")
         t.expect(Motion.Fade.fadeIn(reduced: true) == 0.25 && Motion.Fade.fadeOut(reduced: true) == 0.25, "减少动态效果交叉淡化 0.25（令牌 reducedNotch）")
-        t.expect(Motion.Fade.exitGap(reduced: false) == 0.04 && Motion.Fade.exitGap(reduced: true) == 0, "减少动态效果没有退场停顿")
         t.expect(Motion.Fade.secondLayerLag(reduced: false) == 0.20 && Motion.Fade.secondLayerLag(reduced: true) == 0, "减少动态效果不分层")
 
         t.section("C01-02b", "倒数数字原地换字：旧字淡出 0.10 下移 2、新字淡入 0.18 pop 0.9→1；减少动态效果只交叉淡化 0.18")
@@ -92,15 +91,6 @@ struct NotchTokenTests {
         t.expect(NotchEarText.cardTitle(item(.focus, title: "番茄钟 25 / 5")) == "番茄钟 25 / 5", "空闲卡不变")
         t.expect(NotchEarText.cardTitle(item(.music, title: "歌", trailing: "2:14")) == "歌", "别的种类不合并")
         t.expect(NotchEarText.isRest(item(.focus, title: "休息")) && !NotchEarText.isRest(focusItem), "按标题认休息")
-
-        t.section("C01-06", "音乐剩余时间 m:ss")
-        t.expect(NotchEarText.musicRemaining(elapsed: 106, duration: 240) == "2:14", "240 - 106 = 2:14")
-        t.expect(NotchEarText.musicRemaining(elapsed: 0, duration: 59.2) == "1:00", "向上取整")
-        t.expect(NotchEarText.musicRemaining(elapsed: nil, duration: 240) == nil, "没有位置不编数")
-        t.expect(NotchEarText.musicRemaining(elapsed: 10, duration: nil) == nil, "没有总长不编数")
-        t.expect(NotchEarText.musicRemaining(elapsed: 10, duration: 0) == nil, "总长为 0 不编数")
-        t.expect(NotchEarText.musicRemaining(elapsed: 300, duration: 240) == "0:00", "走过头夹到 0:00")
-        t.expect(NotchEarText.musicRemaining(elapsed: .nan, duration: 240) == nil, "非有限值不编数")
 
         t.section("C01-07", "进度环与信息点几何、语气色")
         t.expect(NotchFocusRing.viewport == 16 && NotchFocusRing.radius == 6.5 && NotchFocusRing.lineWidth == 2.2, "环 16 / 6.5 / 2.2")

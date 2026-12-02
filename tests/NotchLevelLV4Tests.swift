@@ -44,7 +44,7 @@ import Foundation
 
         // 全屏而且面板可见：拦，两耳在刘海上（只有我们）。
         let visible = decide(isFullScreen: true, missionControl: false, visibility: .visible)
-        precondition(visible.intercepts && visible.reason == .fullScreenVisible && visible.notchDraws && visible.visible == .notchOnly)
+        precondition(visible.intercepts && visible.reason == .fullScreenVisible && visible.visible == .notchOnly)
         // 全屏但面板看不见、或者全屏状态都查不到：不拦，系统的提示照出。
         let hidden = decide(isFullScreen: true, missionControl: false, visibility: .notVisible)
         precondition(!hidden.intercepts && hidden.reason == .fullScreenNotVisible && hidden.visible == .systemOnly)
@@ -52,7 +52,7 @@ import Foundation
         precondition(!unknown.intercepts && unknown.reason == .fullScreenNotVisible)
         // 调度中心开着：不拦，不画；全屏可见也一样（调度中心先赢）。
         let mission = decide(isFullScreen: true, missionControl: true, visibility: .visible)
-        precondition(!mission.intercepts && mission.reason == .missionControl && !mission.notchDraws)
+        precondition(!mission.intercepts && mission.reason == .missionControl && ![.notchOnly, .both].contains(mission.visible))
         // 调度中心读不到当没开。
         precondition(decide(isFullScreen: false, missionControl: nil, visibility: .no).reason == .ready)
         // 普通桌面：拦。

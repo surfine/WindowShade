@@ -478,9 +478,6 @@ extension NotchActivityKind {
 
 /// 紧凑两耳上的字：纯逻辑，视图只负责画。
 enum NotchEarText {
-    /// 紧凑两耳的整体透明度：过期降到 0.5，其余 1。增强对比度时也一样：过期靠右耳的“—”认，不只靠暗。
-    static func earAlpha(_ item: NotchActivity) -> Double { item.isStale ? NotchActivity.staleAlpha : 1 }
-
     /// 读屏念的话：过期的在后面加“可能已停”。
     static func spoken(_ base: String, stale: Bool) -> String {
         guard stale else { return base }
@@ -497,13 +494,6 @@ enum NotchEarText {
         if item.kind == .music { return "" }
         if !item.detail.isEmpty { return item.detail }
         return item.subtitle
-    }
-
-    /// 音乐右耳：剩余时间 m:ss。来源没给播放位置或总长、或者已经走过头，就是 nil（不编数）。
-    static func musicRemaining(elapsed: Double?, duration: Double?) -> String? {
-        guard let elapsed, let duration, elapsed.isFinite, duration.isFinite, duration > 0, elapsed >= 0 else { return nil }
-        let left = Int((max(0, duration - elapsed)).rounded(.up))
-        return "\(left / 60):\(String(format: "%02d", left % 60))"
     }
 
     /// 番茄钟右耳：暂停写“暂停”，否则是 `FocusTimer.compactText`（“18 分”，最后 60 秒“0:42”）。
@@ -1252,9 +1242,6 @@ enum NotchSessionEar {
 
 /// “过去”：按会话所在的目录，在终端窗口的标题或 AXDocument 里认出是哪一扇。纯逻辑；取标题和文档的是 App 那一层。
 enum AgentSessionWindowMatch {
-    /// 终端类 App：Terminal、iTerm2、Ghostty、Warp。别的编辑器里的终端不找。
-    static let terminalBundleIDs = ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty", "dev.warp.Warp-Stable"]
-
     enum Strength: Int, Comparable, Sendable {
         /// 标题里只有目录名这一段（Ghostty、Warp 常这么写），可能是同名的另一个项目。
         case weak = 1

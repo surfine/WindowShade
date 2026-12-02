@@ -144,5 +144,4 @@ final class WindowBrowserMetadataScheduler {
     }
 
     /// 诊断：当前仍占用的槽数（停止后应归零）。
-    var activeSlotCount: Int { slots.count }
 }

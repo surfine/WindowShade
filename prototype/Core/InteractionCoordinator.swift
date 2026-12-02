@@ -35,9 +35,6 @@ final class InteractionCoordinator {
         let handle: WS2.LeaseHandle
         let layer: WS2.Layer
         let deadline: WS2.Instant
-        /// 这一件出现的时刻与当时的输入序号。确认按各自出现的时刻判断新鲜度。
-        let shownAt: WS2.Instant
-        let shownAfterSequence: UInt64
     }
     private struct Alert { let first: WS2.Instant; var last: WS2.Instant; let deadline: WS2.Instant; var items: [AlertItem] }
     private let clock: any WS2Clock
@@ -65,7 +62,6 @@ final class InteractionCoordinator {
     /// 排队的放行轮到时发的租约；转换结束后才通知，宿主拿到时 `isCurrent` 已为真。
     private var grants: [WS2.LeaseHandle] = []
     /// 宿主报告的最新输入序号。放行出现时记下它，之前按下的键不能确认这一件。
-    private var inputSequence: UInt64 = 0
     private(set) var epoch: UInt64 = 1
     /// 排队的放行轮到了。只有用 `queueing: true` 申请过的宿主才会收到。
     var onGranted: ((WS2.LeaseHandle) -> Void)?
@@ -95,8 +91,7 @@ final class InteractionCoordinator {
     private func issue(_ r: WS2.LeaseRequest, at now: WS2.Instant) -> WS2.LeaseHandle? {
         guard let token = source.next() else { exhausted = true; return nil }
         let h = WS2.LeaseHandle(token: token, ownerID: r.ownerID, display: r.display, environmentEpoch: epoch)
-        active = Active(handle: h, layer: r.layer, deadline: r.deadline,
-                        shownAt: now, shownAfterSequence: inputSequence)
+        active = Active(handle: h, layer: r.layer, deadline: r.deadline)
         // Reminders obscured by an interaction never replay later.
         dots.formUnion(alerts.keys); alerts.removeAll()
         // 还排着没说的提醒也一起消耗：第 1-3 层占了屏，点就是它们的样子。
@@ -371,25 +366,5 @@ final class InteractionCoordinator {
             return .init(display:d,environmentEpoch:epoch,layer:layer,lease:a?.handle,
                          ongoingIDs:ids,hasSecondaryDot:env.unlocked && (dots.contains(d) || quietDots.contains(d)))
         }
-    }
-    /// 宿主报告输入事件的序号（单调）。放行出现时记下当时的序号。
-    func noteInput(sequence: UInt64) {
-        inputSequence = max(inputSequence, sequence)
-    }
-    /// 当前这件放行出现的时刻与当时的输入序号；不是当前租约时为 nil。
-    func presentation(of lease: WS2.LeaseHandle) -> (shownAt: WS2.Instant, shownAfterSequence: UInt64)? {
-        guard let a = active, a.handle == lease else { return nil }
-        return (a.shownAt, a.shownAfterSequence)
-    }
-    /// 按这一件自己出现的时刻判断：排在后面的放行，不能被前一件期间按下的键确认。
-    func confirmationIsFresh(lease: WS2.LeaseHandle, beganAt: WS2.Instant, sequence: UInt64) -> Bool {
-        guard let shown = presentation(of: lease) else { return false }
-        return confirmationIsFresh(lease: lease, beganAt: beganAt, sequence: sequence,
-                                   shownAt: shown.shownAt, shownAfterSequence: shown.shownAfterSequence)
-    }
-    func confirmationIsFresh(lease: WS2.LeaseHandle, beganAt: WS2.Instant, sequence: UInt64,
-                             shownAt: WS2.Instant, shownAfterSequence: UInt64) -> Bool {
-        isCurrent(lease) && lease.ownerID == "authorization" && beganAt >= shownAt &&
-            beganAt <= clock.now() && sequence > shownAfterSequence
     }
 }

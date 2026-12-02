@@ -578,7 +578,7 @@ final class LaunchpadView: NSView, NSTextFieldDelegate {
                 field.animator().frame = fieldFrame
             }
         } else { pill.frame = frame; glyph.frame = glyphFrame; field.frame = fieldFrame }
-        let width = CGFloat(pageCount) * 7 + CGFloat(max(0, pageCount - 1)) * 12
+        let width = CGFloat(pageCount) * 7 + CGFloat(pageCount - 1) * 12
         // 页码点压在搜索胶囊上面（iPhone / iPad 的排法），资料库那页照旧。
         let dotsY = pillAtTop ? min(bounds.height * 0.88, usableArea().maxY - 24) : frame.minY - 16
         dots.frame = CGRect(x: bounds.midX - width / 2, y: dotsY, width: width, height: 7)

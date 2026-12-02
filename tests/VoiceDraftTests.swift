@@ -84,16 +84,11 @@ struct VoiceDraftTests {
         t.expect(cancelled.phase == .idle && cancelled.partial.isEmpty && cancelled.draft == nil &&
                  cancelled.failure == nil && cancelled.startedAt == nil, "取消后回到空闲")
 
-        t.section("V-08", "草稿只由页面采用；清草稿只在空闲时生效")
+        t.section("V-08", "草稿只由页面采用")
         var cleared = VoiceDraftSession()
         _ = cleared.start(at: 0)
         _ = cleared.stop(at: 1)
         cleared.finish(.success("一句话"))
-        cleared.clearDraft()
-        t.expect(cleared.draft == nil, "空闲时可清草稿")
-        t.expect(cleared.failure == nil, "清草稿不改变失败状态")
-        cleared.finish(.success("已在空闲，忽略"))
-        t.expect(cleared.draft == nil, "清掉之后旧结果不会再回来")
         _ = cleared.start(at: 2)
         t.expect(cleared.draft == nil && cleared.phase == .listening, "开始新一句时草稿交给页面，状态机不再持有")
 

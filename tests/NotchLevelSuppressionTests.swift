@@ -42,7 +42,7 @@ import Foundation
         for kind in [NotchLevelKind.volume, .brightness, .keyboardLight] {
             expect(decision(kind), .intercept, .us, .notchOnly, .ready, "row 1 \(kind)")
         }
-        precondition(decision().notchDraws && decision().intercepts)
+        precondition([.notchOnly, .both].contains(decision().visible) && decision().intercepts)
     }
 
     // 2 原生全屏且面板可见 → 拦；看不见 → 按调度中心那一行处理。
@@ -56,7 +56,7 @@ import Foundation
     static func row03_missionControl() {
         let d = decision { $0.missionControl = true }
         expect(d, .passThrough, .system, .systemOnly, .missionControl, "row 3")
-        precondition(!d.notchDraws)
+        precondition(![.notchOnly, .both].contains(d.visible))
     }
 
     // 4 锁屏、登录窗口、屏保。
@@ -105,14 +105,14 @@ import Foundation
     static func row10_foreignHUD() {
         let d = decision { $0.foreignHUDRunning = true }
         expect(d, .passThrough, .other, .otherApp, .foreignHUD, "row 10")
-        precondition(!d.notchDraws)
+        precondition(![.notchOnly, .both].contains(d.visible))
     }
 
     // 11 没允许辅助功能：只旁听，系统写，两个都在。
     static func row11_noAccessibility() {
         let d = decision { $0.listener = .listenOnly }
         expect(d, .passThrough, .system, .both, .noAccessibility, "row 11")
-        precondition(d.notchDraws, "旁听时刘海照画")
+        precondition([.notchOnly, .both].contains(d.visible), "旁听时刘海照画")
     }
 
     // 12 这个 macOS 版本没核对过：只旁听，两个都在。
@@ -141,7 +141,7 @@ import Foundation
     // 15 WindowShade 崩溃或被强制退出：监听跟着进程没了，下一下就是系统的提示。
     static func row15_processGone() {
         expect(S.processGone, .passThrough, .system, .systemOnly, .processGone, "row 15")
-        precondition(!S.processGone.notchDraws && !S.processGone.intercepts)
+        precondition(![.notchOnly, .both].contains(S.processGone.visible) && !S.processGone.intercepts)
     }
 
     // 设置关、手势层先来的手势：不在 15 行里，但稿里写了。
@@ -152,7 +152,7 @@ import Foundation
         for kind in [NotchLevelKind.volume, .brightness, .keyboardLight] {
             let d = decision(kind) { $0.useSystemPopups = true }
             expect(d, .passThrough, .system, .both, .systemPopups, "system popups \(kind)")
-            precondition(d.notchDraws && !d.intercepts, "system popups \(kind): 不拦，刘海跟着画")
+            precondition([.notchOnly, .both].contains(d.visible) && !d.intercepts, "system popups \(kind): 不拦，刘海跟着画")
         }
         // 默认（没开）还是拦：行为不变。
         expect(decision { _ in }, .intercept, .us, .notchOnly, .ready, "default unchanged")

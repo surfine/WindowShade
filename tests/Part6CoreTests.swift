@@ -291,7 +291,7 @@ func lease(_ decision: WS2.LeaseDecision) throws -> WS2.LeaseHandle {
         t.run("DIAG01 bounded suffix and observed versus retained bytes") {
             var d = WS2DiagnosticTail(capacity:4); d.append(Data("abc".utf8)); d.append(Data("def".utf8))
             t.check(d.bytes == Data("cdef".utf8),"suffix")
-            t.check(d.observedBytes == 6 && d.droppedBytes == 2,"observed not produced")
+            t.check(d.observedBytes == 6,"observed not produced")
         }
         t.run("DIAG02 control sequences cannot act as terminal escapes") {
             var d = WS2DiagnosticTail(capacity:200); d.append(Data("\u{001B}[2J\u{202E}abc\n".utf8))

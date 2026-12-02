@@ -117,10 +117,6 @@ struct InputHookTests {
             perEventAssociationAvailable: true, systemStopped: false)) == .hold(.off),
                "with the features off, nothing installs")
         expect(!PerEventAssociation.available(), "this build has no per-event device association")
-        expect(!ConfirmedInputDevices.isConfirmedWheel(vendor: 0x05ac, product: 0x0323),
-               "the Magic Mouse product in the spec is not a confirmed wheel")
-        expect(!ConfirmedInputDevices.isConfirmedWheel(vendor: 0x046d, product: 0xc52b),
-               "an unlisted mouse is not treated as a confirmed wheel")
     }
 
     static func yieldNames() {

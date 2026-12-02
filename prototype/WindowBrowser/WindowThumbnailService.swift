@@ -715,15 +715,10 @@ final class WindowThumbnailService {
 
     /// 输出分配预算：防止无穷值、负数、溢出与异常超大分配。
     static func isValidOutputSize(_ size: CGSize) -> Bool {
-        guard size.width.isFinite, size.height.isFinite else { return false }
         guard size.width > 0, size.height > 0 else { return false }
         guard size.width <= 8192, size.height <= 8192 else { return false }
         let pixels = (size.width * size.height).rounded(.up)
-        guard pixels.isFinite, pixels <= 33_554_432 else { return false }
+        guard pixels <= 33_554_432 else { return false }
         return true
-    }
-
-    private static func isValid(size: CGSize) -> Bool {
-        isValidSourceSize(size) && isValidOutputSize(size)
     }
 }

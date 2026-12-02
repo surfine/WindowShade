@@ -121,22 +121,4 @@ final class WS2InputController {
         hooksPaused = true
         apply()
     }
-
-    func scrollStatus(prefersChange: Bool) -> String {
-        if !prefersChange {
-            switch scrollDecision {
-            case .hold(.off): return "关着，不改滚动"
-            case .hold(let block): return InputStatusCopy.scrollHold(block)
-            case .install: return "关着，不改滚动"
-            }
-        }
-        switch scrollDecision {
-        case .install: return "开着"
-        case .hold(let block): return InputStatusCopy.scrollHold(block)
-        }
-    }
-
-    var touchAvailable: Bool {
-        InputFeatureGate.touchMayInstall(qualification: nil, build: "", architecture: "", sourceDigest: "", switchOn: true)
-    }
 }

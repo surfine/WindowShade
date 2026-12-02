@@ -37,13 +37,8 @@ final class TestClock: WS2Clock, @unchecked Sendable {
             if case .acquired(let h) = c.acquire(req("authorization",.authorization,b)) { auth = h }
             expect(revoked == [shelf],"old cancelled"); expect(!c.isCurrent(shelf),"old token stale"); expect(c.isCurrent(auth),"new lease")
         }
-        test("LEASE04 old key-down never confirms new approval") {
-            clock.set(2)
-            expect(!c.confirmationIsFresh(lease:auth,beganAt:time(0),sequence:5,shownAt:time(1),shownAfterSequence:6),"old down")
-            expect(!c.confirmationIsFresh(lease:auth,beganAt:time(2),sequence:6,shownAt:time(1),shownAfterSequence:6),"same sequence")
-            expect(c.confirmationIsFresh(lease:auth,beganAt:time(2),sequence:7,shownAt:time(1),shownAfterSequence:6),"fresh")
-        }
         test("LEASE05 obscured reminder not replayed") {
+            clock.set(2)
             c.remind(on:a,at:time(2)); c.release(auth,at:time(2))
             expect(c.snapshots(at:time(2)).first?.layer == .idle,"no replay")
             // 点被那一层消耗：放行结束、屏上没人时熄，不补说（docs/design-grammar.md）。

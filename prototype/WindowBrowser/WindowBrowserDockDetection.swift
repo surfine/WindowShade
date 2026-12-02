@@ -49,12 +49,6 @@ enum WindowBrowserDockRegion {
         guard let screen = screenContaining(point, screens: screens) else { return false }
         return isInEdgeBand(point, screen: screen.frame, band: edgeBand)
     }
-
-    /// 图标命中区域：只在指针仍位于该图标（含容差）内时才允许产出目标。
-    static func iconHitContains(_ point: NSPoint, iconFrame: NSRect,
-                                tolerance: CGFloat) -> Bool {
-        iconFrame.insetBy(dx: -tolerance, dy: -tolerance).contains(point)
-    }
 }
 
 struct WindowBrowserDetectionRequest: Equatable {

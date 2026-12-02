@@ -104,7 +104,6 @@ import Foundation
         cache.store(3, for: k3)
 
         precondition(cache.count <= 2, "缓存占用不得超过容量")
-        precondition(cache.evictions == 1)
         precondition(cache.value(for: k1) == 1, "最近用过的还在")
         precondition(cache.value(for: k3) == 3)
         precondition(cache.value(for: k2) == nil, "最久未用的先被淘汰")
@@ -131,11 +130,10 @@ import Foundation
         cache.store(6, for: key(2))
         precondition(cache.value(for: key(1)) == nil, "超预算时最久未用的被逐出")
         precondition(cache.value(for: key(2)) == 6, "刚存进来的这条永不逐出")
-        precondition(cache.evictions == 1)
         // 小条目：预算内就不逐出（条数也没超）。
         let roomy = FoldImageCache<Int>(capacity: 4, budgetBytes: 100, sizeOf: { $0 })
         for width in 1...4 { roomy.store(2, for: key(width)) }
-        precondition(roomy.count == 4 && roomy.evictions == 0, "预算内的条目都留着")
+        precondition(roomy.count == 4, "预算内的条目都留着")
         // 同键覆盖：字节数按新值算，不叠加。
         roomy.store(50, for: key(1))
         roomy.store(50, for: key(1))

@@ -18,7 +18,6 @@ enum NotchLevelEars {
     static let barThickness: Double = NotchLevelStep.barThickness
     /// 条离刘海、离外沿。
     static let barNotchGap: Double = 8
-    static let barOuterInset: Double = 14
     /// 比这个宽的耳朵不画肩（令牌 §5.1 S3），肩跟着同一根弹簧收到 0（稿上“前 24 点”就是这一段行程）；紧凑两耳最宽 34，两耳 76 一定比它宽。
     static let shoulderlessAbove: Double = 34
 

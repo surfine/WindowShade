@@ -132,7 +132,7 @@ import Cocoa
                 guard let self, let view, self.gate.current == review, self.isCurrent(review) else { return }
                 if let panel = view.window as? NotchPanel, panel.isVisible, panel.isSettledForProbe,
                    view.bounds.width > 0, view.bounds.height > 0, view.inputIsCurrent() {
-                    // 只认出现之后的新一下：gate 记下出现的时刻，之前开始的按压不算（同 confirmationIsFresh）。
+                    // 只认出现之后的新一下：gate 记下出现的时刻，之前开始的按压不算。
                     do { try self.gate.didPresent(at:self.clock.now(),after:0); view.enableConfirmation() }
                     catch { self.abandonCurrent(decline:true) }
                     return

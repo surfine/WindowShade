@@ -33,11 +33,11 @@ Feature notes, design rules and release notes. Most of these are written in Chin
 - [copy-guide.md](copy-guide.md) — 文案规则与固定词汇表 / copy rules and vocabulary.
 - [design-system.md](design-system.md)、[design-grammar.md](design-grammar.md)、[design-v1.md](design-v1.md) — 设计令牌与文法 / design tokens and rules.
 - [computer-use-qa.md](computer-use-qa.md) — 原生界面验收手册 / UI acceptance.
-- 归档：[archive/](archive/) — 一次性调查与旧版验收记录 / one-off investigations and old acceptance records.
+- 归档：一次性调查与旧版验收记录已从仓库删除，在 git 历史 [`026091e9` 的 docs/archive/](https://github.com/surfine/WindowShade/tree/026091e9/docs/archive) / removed from the tree; see git history.
 - [performance.md](performance.md) — 实测与手法 / performance.
 - [perf-ledger.md](perf-ledger.md) — 卡顿账 / hitch ledger.
 - [lost-notes.md](lost-notes.md) — 未入库设计底稿的指引 / pointers to design notes that never got committed.
-- [window-browser-progress.md](archive/2026-11-04/window-browser-progress.md)、[system-integration-polish.md](system-integration-polish.md) — 功能进度与质感批次 / progress notes.
+- [window-browser-progress.md](https://github.com/surfine/WindowShade/blob/026091e9/docs/archive/2026-11-04/window-browser-progress.md)、[system-integration-polish.md](system-integration-polish.md) — 功能进度与质感批次 / progress notes.
 - Build, signing and release: [DEVELOPMENT.md](DEVELOPMENT.md).
 - Third-party licenses: [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 - Original design notes: [WindowShade.md](WindowShade.md).
@@ -46,5 +46,5 @@ Feature notes, design rules and release notes. Most of these are written in Chin
 
 ## Releases / 发布
 
-- [releases/](releases/) — 每版发布说明（已发布版本的发布关 runbook 在 [archive/2026-11-11/releases/](archive/2026-11-11/releases/)）/ release notes; old release runbooks are archived.
+- [releases/](releases/) — 每版发布说明（已发布版本的发布关 runbook 在 [archive/2026-11-11/releases/](https://github.com/surfine/WindowShade/tree/026091e9/docs/archive/2026-11-11/releases)）/ release notes; old release runbooks are archived.
 - [third-party-lock-overlay.txt](third-party-lock-overlay.txt) — 锁屏层的第三方许可 / third-party license.

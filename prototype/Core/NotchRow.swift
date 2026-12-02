@@ -29,16 +29,12 @@ enum NotchRow {
     static let pitch = cellWidth + cellGap
     /// 岛的外框到格子的边距。
     static let edgeMargin = 14.0
-    static let cellRadius = 14.0
-    static let outerRadius = 28.0
     static let dividerWidth = 1.0
     /// 竖线上下各留多少。
     static let dividerInset = 10.0
     static let dividerWhite = 0.2
     /// 竖线两边各一个间隙：它让右段比平常的间隙多占 1 + 8（竖线本身加一侧间隙，另一侧原有的间隙不变）。
     static let dividerExtra = dividerWidth + cellGap
-    /// 缩略图的宽高比。
-    static let thumbnailAspect = 16.0 / 10.0
     /// 左段最多几格、右段最多几格（实时活动可见上限是 3）。
     static let windowLimit = 8
     static let ongoingLimit = 3
@@ -92,26 +88,12 @@ enum NotchRow {
             }
             return result
         }
-        /// 第一条竖线的左边缘；没有竖线是 nil。
-        var dividerX: Double? { dividerXs.first }
         /// 岛至少多宽：内容加两边的边距，不小于 `minimum`。
         func islandWidth(minimum: Double) -> Double {
             max(minimum, count == 0 ? 0 : contentWidth + 2 * edgeMargin)
         }
         /// 内容在一排里居中时的左边缘。
         func leading(inRowWidth width: Double) -> Double { (width - contentWidth) / 2 }
-        /// 第一条竖线的外框：x 在一排里的位置，y 与高度按格子的竖直范围算（上下各留 10）。
-        func dividerFrame(inRowWidth width: Double, cellsMinY: Double, cellsHeight: Double)
-            -> (x: Double, y: Double, width: Double, height: Double)? {
-            dividerFrames(inRowWidth: width, cellsMinY: cellsMinY, cellsHeight: cellsHeight).first
-        }
-        /// 每一条竖线的外框。
-        func dividerFrames(inRowWidth width: Double, cellsMinY: Double, cellsHeight: Double)
-            -> [(x: Double, y: Double, width: Double, height: Double)] {
-            dividerXs.map {
-                (leading(inRowWidth: width) + $0, cellsMinY + dividerInset, dividerWidth, max(0, cellsHeight - 2 * dividerInset))
-            }
-        }
     }
 
     /// 按数量排版，不裁。
@@ -124,8 +106,8 @@ enum NotchRow {
     ///
     /// `tail`：右段末尾多一格文件架（FS-04）。它不算进“最多 3 件”（多放一格）。
     static func fit(windows: Int, ongoing: Int, tail: Bool = false, away: Int = 0, awayNarrow: Bool = false) -> Layout {
-        Layout(away: max(0, away), awayNarrow: away > 0 && awayNarrow,
-               windows: min(max(0, windows), windowLimit), ongoing: min(max(0, ongoing), ongoingLimit + (tail ? 1 : 0)))
+        Layout(away: away, awayNarrow: away > 0 && awayNarrow,
+               windows: min(windows, windowLimit), ongoing: min(ongoing, ongoingLimit + (tail ? 1 : 0)))
     }
 
     // MARK: 滚动
@@ -241,8 +223,6 @@ enum NotchRow {
             }
             return quantity.valueText(writesPercent: kind.writesPercent)
         }
-        /// 这个格子该怎么画量。
-        var quantityDrawing: NotchProgressDrawing { quantity.drawing }
 
         /// 等你的会话格：键盘焦点默认落在它上面（NotchTile.waiting）。
         var waiting: Bool { phase == .waiting }
@@ -498,8 +478,6 @@ enum FileShelfCardLayout {
     static func documentWidth(count: Int) -> Double {
         count <= 0 ? width : max(width, 2 * margin + Double(count) * tileWidth + Double(count - 1) * tileGap)
     }
-    /// 一屏放几格（含半格）：稿里“一屏放六格半”。
-    static var visibleTiles: Double { (width - 2 * margin + tileGap) / (tileWidth + tileGap) }
     /// 键盘选到第 index 格时，横向滚动到哪里才看得全它（原位置够用就不动）。
     static func scrollOffset(toReveal index: Int, current: Double, viewport: Double = width) -> Double {
         let left = tileX(index) - margin
@@ -508,35 +486,6 @@ enum FileShelfCardLayout {
         if right > current + viewport { return right - viewport }
         return current
     }
-}
-
-/// 格子上的名字：最多两行，中间省略，保留扩展名；读屏念全名。
-enum FileShelfTileName {
-    /// 一行大约放 12 个西文字符或 6 个汉字；两行一共 24 个“字宽”。
-    static let units = 22
-    static let staleUnits = 10
-
-    static func width(of c: Character) -> Int { c.unicodeScalars.contains { $0.value >= 0x2E80 } ? 2 : 1 }
-    static func width(of s: String) -> Int { s.reduce(0) { $0 + width(of: $1) } }
-
-    static func display(_ name: String, units limit: Int = units) -> String {
-        guard width(of: name) > limit else { return name }
-        let dot = name.lastIndex(of: ".")
-        var ext = "", base = name
-        if let dot, dot != name.startIndex, name.distance(from: dot, to: name.endIndex) <= 6 {
-            ext = String(name[dot...]); base = String(name[..<dot])
-        }
-        let budget = max(2, limit - width(of: ext) - 1)
-        let head = Int((Double(budget) * 0.6).rounded(.up)), tail = budget - head
-        var h = "", hw = 0
-        for c in base { let w = width(of: c); if hw + w > head { break }; h.append(c); hw += w }
-        var t = "", tw = 0
-        for c in base.reversed() { let w = width(of: c); if tw + w > tail { break }; t.insert(c, at: t.startIndex); tw += w }
-        return h + "…" + t + ext
-    }
-
-    /// 失效的格：名字只留短短一行，下面写原因。
-    static func stale(_ name: String, reason: String) -> String { display(name, units: staleUnits) + "\n" + reason }
 }
 
 /// 拖出：默认拷贝，原文件不动、这一格留着；按住 ⌘ 移动（和访达一样），移完这一格离开。
@@ -637,9 +586,9 @@ extension NotchRow {
     /// 左段放什么：收着的窗口排前面，停在屏幕外的卷轴列排它们后面；总数不超过左段上限。
     /// 只在这一排展开时才有卷轴列的格子；紧凑的两耳不画卷轴。
     static func leftSegment(tucked: Int, parked: Int, expanded: Bool) -> (tucked: Int, parked: Int) {
-        let t = min(max(0, tucked), windowLimit)
+        let t = min(tucked, windowLimit)
         guard expanded else { return (t, 0) }
-        return (t, min(max(0, parked), windowLimit - t))
+        return (t, min(parked, windowLimit - t))
     }
 
     /// 左段的一格能不能拖出来放回卷轴：只有收着的窗口能；右段正在进行的事和停在屏幕外的卷轴列（点一下是滑进来）都不能。

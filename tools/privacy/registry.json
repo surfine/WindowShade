@@ -4080,13 +4080,6 @@
       "signal": "settings"
     },
     {
-      "path": "prototype/App/FocusRestReturnMonitor.swift",
-      "line": 0,
-      "symbol": "NSEvent.addGlobalMonitorForEvents",
-      "source": "NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) { _ in fire() }",
-      "signal": "key-position"
-    },
-    {
       "path": "prototype/App/EntitlementProbe.swift",
       "line": 11,
       "symbol": "AVCaptureSession",

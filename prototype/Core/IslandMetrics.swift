@@ -20,30 +20,17 @@ enum IslandMetrics {
     /// 外接屏放不下胶囊时退成的最小圆（HIG Live Activities 的 minimal：36.67 见方的圆）。
     /// 取代 72×12 的小下巴（AARON-DECISIONS 第 120 条，2026-11-13）。
     static let iosMinimalDiameter: CGFloat = 36.67
-    /// 系统 CenterHUD 的虚拟感测器（27.3 MenuBarAgent 逆向：59 × 34，位在菜单栏下方 7 点）。
-    /// 外接屏照这个位置放岛；没有菜单栏的屏就是离屏幕顶 7 点。
-    static let softwareSensorWidth: CGFloat = 59
-    static let softwareSensorHeight: CGFloat = 34
     static let softwareSensorGap: CGFloat = 7
     /// 外接屏展开宽（iOS：371）。刘海屏用 `expandedWidth` 408。
     static let iosExpandedWidth: CGFloat = 371
-    /// 展开岛高（iOS：160）。
-    static let iosExpandedHeight: CGFloat = 160
 
     // MARK: 紧凑（刘海两侧各一块）
 
     /// 紧凑每耳宽的上限（主体 + 肩，iOS 52.33 至 62.33 取下限）。刘海屏的耳按内容定宽（`compactBody`），这里是天花板。
     static let compactEarWidth: CGFloat = 52.33
-    /// 紧凑每耳宽的上限（音量、亮度的耳以后照它收窄；这一批不动那两耳）。
-    static let compactEarMaxWidth: CGFloat = 62.33
     /// iOS 紧凑高 36.67（HIG 的数，iPhone 上浮着的岛）。刘海屏的两耳不用它：耳高 = 刘海高（`compactEarsRect`），
     /// 画 36.67 会在刘海底角旁鼓出 3.17 的台阶（《两耳的岛》对照账第 2 行）。留作参考与编程会话卡的比例尺。
     static let compactHeight: CGFloat = 36.67
-    /// 紧凑底角 = 高的一半（稿的假设，圆角系统没有公布）。已废弃：紧凑底角改用
-    /// `NotchIsland.compactRadius(hardware)`（知道硬件时 = 真实刘海底角，不知道退 12）；
-    /// 这里只留作历史参考。
-    @available(*, deprecated)
-    static var compactCornerRadius: CGFloat { compactHeight / 2 }
 
     /// 最窄的耳（主体）：一个 18 的符号加两边各 4。再窄就退回下巴。
     static let compactNarrowestBody: CGFloat = 26
@@ -99,7 +86,6 @@ enum IslandMetrics {
     /// 刘海屏展开宽（iOS 上限 408，2026-11-05 回到 408）：刘海占了 185，左右那一条各剩 97.5 能放东西。
     /// 外接屏照 11-04 用 `iosExpandedWidth` 371，按屏取用 `expandedWidth(virtual:)`。
     static let expandedWidth: CGFloat = 408
-    static let expandedMinimumWidth: CGFloat = 371
     /// 那一排、提醒多宽：刘海屏 408，没有刘海的外接屏 371。
     static func expandedWidth(virtual: Bool) -> CGFloat { virtual ? iosExpandedWidth : expandedWidth }
     /// 提醒的总高（从屏幕顶边量起）。内容多时可到 `expandedMaximumHeight`。

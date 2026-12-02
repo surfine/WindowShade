@@ -75,7 +75,7 @@ import QuartzCore
         restSkip.frame = CGRect(x:bounds.width - restSkip.frame.width - 10,y:bounds.height - restSkip.frame.height - 8,
                                 width:restSkip.frame.width,height:restSkip.frame.height)
     }
-    /// 休息时点卡片也回来（屏幕上别处的点由 FocusRestReturnMonitor 接）。
+    /// 休息时点卡片也回来。
     override func mouseDown(with event: NSEvent) {
         guard resting, inputIsCurrent() else { super.mouseDown(with:event); return }
         host.handle(.dismissRestWindows)

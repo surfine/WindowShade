@@ -65,8 +65,6 @@ enum Motion {
         static func fadeOut(reduced: Bool = Motion.reduced) -> TimeInterval {
             reduced ? Spring.reducedNotch.response : out
         }
-        /// 退场里内容淡出后、收形状前的停顿；减少动态效果时没有这一拍（淡化和换形同时）。
-        static func exitGap(reduced: Bool = Motion.reduced) -> TimeInterval { reduced ? 0 : gap }
         /// 第二层相对第一层晚多久；减少动态效果时不分层。
         static func secondLayerLag(reduced: Bool = Motion.reduced) -> TimeInterval { reduced ? 0 : secondLayerDelay }
     }

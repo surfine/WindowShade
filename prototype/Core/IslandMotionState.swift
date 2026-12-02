@@ -16,17 +16,6 @@ enum IslandMotionState: CaseIterable {
     case response
     case transient
     case prompt
-
-    var systemTag: Int {
-        switch self {
-        case .listening: return 0
-        case .thinking: return 1
-        case .response: return 2
-        case .transient: return 3
-        case .hidden: return 4
-        case .prompt: return 5
-        }
-    }
 }
 
 /// 这一刻是扩张、收合，还是同状态更新；目前只用来标记 hidden，令牌选择见 Motion.notchSpring。

@@ -1347,8 +1347,6 @@ struct SilentPrepTests {
                "a different hook preview only describes the replacement")
         expect(WS2HookConfigPreview.compare(current: "a", proposed: nil) == .refuseWrite,
                "a missing hook proposal is refused")
-        expect(WS2HookConfigPreview.writesUserHome == false,
-               "hook preview does not write the user home")
         expect(WS2Posture.eyesPhrase == "离屏幕近了" && WS2Posture.posturePhrase == "头低久了",
                "posture lines stay the short candidates and are not a hardware pass")
         for command in WS2SilentCatalog.commands {

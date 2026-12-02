@@ -69,7 +69,7 @@ final class GestureSegments: NSObject {
     /// 把分段控件和各段的卡片接到页的栈里（接在讲解带下面）。
     static func install(_ groups: [(title: String, card: NSView)], in stack: NSStackView, band: SettingsExplainerBand?) {
         guard !groups.isEmpty else { return }
-        selected = min(max(selected, 0), groups.count - 1)
+        selected = min(selected, groups.count - 1)
         let control = NSSegmentedControl(labels: groups.map(\.title), trackingMode: .selectOne, target: nil, action: nil)
         control.segmentDistribution = .fillEqually
         control.selectedSegment = selected

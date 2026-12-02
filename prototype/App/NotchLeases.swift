@@ -249,11 +249,6 @@ final class NotchLeaseHub {
         return lockScreenHeld[display] == owner
     }
 
-    /// 锁屏上这块屏现在是谁的（没锁时一律 nil）。
-    func lockScreenOwner(of display: WS2.DisplayID) -> Owner? {
-        locked() ? lockScreenHeld[display] : nil
-    }
-
     // MARK: - 申请与释放
 
     /// 申请这块屏的展示权。同一主人重复申请是幂等的；被别人占着返回 false，调用方不要抢。

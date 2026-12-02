@@ -23,9 +23,6 @@ enum NotchPushUp {
     static func commits(travel: CGFloat, velocity: CGFloat) -> Bool {
         travel >= commitTravel && projectedTravel(travel: travel, velocity: velocity) >= commitProjected
     }
-
-    /// 推到这里岛上才出现那一行提示；拉回线下就收掉。
-    static func showsHint(travel: CGFloat) -> Bool { travel >= commitTravel }
 }
 
 /// 拖着窗口或文件进了刘海那块区域，停满 `MotionHold.dropDwellSeconds` 才亮起落点；快速划过不亮。

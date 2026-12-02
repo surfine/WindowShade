@@ -79,9 +79,6 @@ enum CoachTip: String, CaseIterable, Codable {
 struct GestureCoach: Codable, Equatable {
     static let maxShows = 3
     static let cooldown: TimeInterval = 300
-    /// 手动挪窗口：一分钟里第几次开始教魔法平铺。
-    static let fiddleCount = 3
-    static let fiddleWindow: TimeInterval = 60
 
     var shown: [CoachTip: Int] = [:]
     var used: Set<CoachTip> = []

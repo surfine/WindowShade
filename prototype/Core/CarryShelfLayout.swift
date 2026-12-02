@@ -98,13 +98,6 @@ enum NotchSmallBehaviour {
     static let keyLineHiddenDepth: CGFloat = 3
     static let keyLineFullDepth: CGFloat = 20
 
-    /// 距顶边 depth 点处边线的可见度（0...1）。
-    static func keyLineVisibility(atDepth depth: CGFloat) -> CGFloat {
-        guard depth > keyLineHiddenDepth else { return 0 }
-        guard depth < keyLineFullDepth else { return 1 }
-        return (depth - keyLineHiddenDepth) / (keyLineFullDepth - keyLineHiddenDepth)
-    }
-
     /// 渐变停点（从图层顶到底，0 在顶）：图层顶上有 overscan 点被岛裁掉。
     static func keyLineLocations(layerHeight: CGFloat, overscan: CGFloat) -> [Double] {
         guard layerHeight > 0 else { return [0, 0, 1, 1] }

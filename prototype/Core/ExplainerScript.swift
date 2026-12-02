@@ -77,13 +77,6 @@ enum ExplainerTiming {
 enum ExplainerElement: String, Sendable, CaseIterable {
     case windowA, windowB, windowC, panel, dock, pointer, notch, notchLine, menuBarIcon, menu, cover
     case finger1, finger2, key1, key2, deviceText
-
-    var onDeviceTile: Bool {
-        switch self {
-        case .finger1, .finger2, .key1, .key2, .deviceText: return true
-        default: return false
-        }
-    }
 }
 
 /// 窗口、面板换样子（稿里的 class）。

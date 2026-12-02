@@ -425,8 +425,6 @@ final class GlobalInputMonitor {
         }
     }
 
-    /// 诊断和测试：这一处现在是不是走合成的 tap。
-    var usesSharedTap: Bool { viaTap }
 }
 
 /// 输入线程：tap 的 run loop 跑在这里，没有计时器，端口作废时自己退出。

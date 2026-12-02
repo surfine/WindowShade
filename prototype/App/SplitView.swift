@@ -46,8 +46,6 @@ final class SplitViewController {
     /// 上一次算出来的候选缝（还没按收起、侧拉等过滤）：签名相同时直接拿它再过滤。
     private var candidates: [Seam] = []
     private var pause = SplitPauseState()
-    /// 探针/测试用：相同签名跳过的次数。
-    var skippedScansForProbe: Int { signatureGate.skipped }
     /// 拖着一根把手：起点那条缝、缝两边窗口的辅助功能元素和各自写外框的那条链、缝现在在哪。
     private var drag: Drag?
     @MainActor private final class Drag {

@@ -109,7 +109,6 @@ struct WelcomeFlowTests {
     static func layout() {
         expect(WelcomeFlow.windowHeight(forStep: 0) == 470 && WelcomeFlow.windowHeight(forStep: 1) == 470 && WelcomeFlow.windowHeight(forStep: 2) == 520, "470 / 470 / 520")
         expect(WelcomeFlow.Layout.againHeight == 470, "U1 470")
-        expect(WelcomeFlow.hasHero(step: 0) && !WelcomeFlow.hasHero(step: 1) && WelcomeFlow.hasHero(step: 2), "A1 and T carry heroes, A2 does not")
     }
 
     // 减少动态效果：翻页只淡化不位移；窗口不走弹簧。

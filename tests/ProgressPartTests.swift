@@ -223,19 +223,19 @@ import Foundation
                                   startedAt: 3, progress: .fraction(0.5))
         let cells = NotchRow.ongoingCells(from: [download, copying, unknown, music])
         expect(cells.count == 3, "右段最多 3 格")
-        expect(cells[0].quantity == .fraction(0.42) && cells[0].quantityDrawing == .ring && cells[0].quantityText == "42%", "下载格：环加百分比")
-        expect(cells[1].quantityDrawing == .countText && cells[1].quantityText == "第 2 / 9", "拷贝格：只写第几个")
-        expect(cells[2].quantityDrawing == .spinningArc && cells[2].quantityText == nil, "不确定：弧，没有字")
+        expect(cells[0].quantity == .fraction(0.42) && cells[0].quantity.drawing == .ring && cells[0].quantityText == "42%", "下载格：环加百分比")
+        expect(cells[1].quantity.drawing == .countText && cells[1].quantityText == "第 2 / 9", "拷贝格：只写第几个")
+        expect(cells[2].quantity.drawing == .spinningArc && cells[2].quantityText == nil, "不确定：弧，没有字")
         // 格子上的画法就是右耳上的画法。
         for (cell, source) in zip(cells, [download, copying, unknown]) {
-            expect(cell.quantityDrawing == source.progress.drawing, "格子和右耳画法一致")
+            expect(cell.quantity.drawing == source.progress.drawing, "格子和右耳画法一致")
             expect(cell.quantityText == source.progress.valueText(writesPercent: source.kind.writesPercent), "格子和右耳的字一致")
         }
         expect(!cells[0].spoken.contains("%") && cells[0].spoken == "正在下载，1 个文件", "读屏的句子不随进度每次变（量放进读屏的“值”）")
         let focus = NotchActivity(id: "ws2.focus", kind: .focus, title: "专注", symbol: "timer", startedAt: 0, progress: .fraction(0.3), trailing: "18 分")
-        expect(NotchRow.ongoingCells(from: [focus])[0].quantityDrawing == .none, "番茄钟的圈在左耳，格子里不再画")
+        expect(NotchRow.ongoingCells(from: [focus])[0].quantity.drawing == .none, "番茄钟的圈在左耳，格子里不再画")
         let withMusic = NotchRow.ongoingCells(from: [music])
-        expect(withMusic[0].quantityText == nil && withMusic[0].quantityDrawing == .ring, "音乐在格子里有环、不写 %")
+        expect(withMusic[0].quantityText == nil && withMusic[0].quantity.drawing == .ring, "音乐在格子里有环、不写 %")
         expect(withMusic[0].spoken == "September，正在播放", "音乐读屏不变")
     }
 }

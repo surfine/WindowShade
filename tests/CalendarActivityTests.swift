@@ -149,10 +149,6 @@ struct CalendarActivityTests {
         expect(CalendarActivity.nextWake(from: [skipped, ev("x", start: 2000)], now: at(0)) == at(1700), "已拒绝不参与")
         let farPlan = [ev("farp", start: 30 * 3600)]
         expect(CalendarActivity.nextWake(from: farPlan, now: at(0)) == at(6 * 3600), "24 小时外的等进入范围时重查")
-        expect(CalendarActivity.nextAppearance(from: plan, now: at(0)) == at(700), "下一次出现")
-        expect(CalendarActivity.nextAppearance(from: plan, now: at(700)) == nil, "已在显示的不算")
-        expect(CalendarActivity.nextAppearance(from: [skipped], now: at(0)) == nil, "过滤掉的不出现")
-        expect(CalendarActivity.nextAppearance(from: plan, now: at(0), lead: .fifteen) == at(100), "提前量变了出现时刻也变")
 
         if failures == 0 { print("CalendarActivityTests: all passed") } else { print("CalendarActivityTests: \(failures) failed"); exit(1) }
     }

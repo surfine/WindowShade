@@ -8,11 +8,7 @@ struct WS2HookConfigPreview: Equatable, Sendable {
         case refuseWrite
     }
 
-    /// 写用户 home 必须另一次明确同意。这里永远是关。
-    static let writesUserHome = false
-
     static func compare(current: String?, proposed: String?) -> Decision {
-        guard writesUserHome == false else { return .refuseWrite }
         guard let proposed else { return .refuseWrite }
         if current == proposed { return .unchanged }
         return .wouldReplace

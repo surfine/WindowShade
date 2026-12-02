@@ -11,10 +11,9 @@ enum WS2ConductorSettings {
     static var hookHelperPath: String {
         Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/WindowShadeHook").path
     }
-    /// 只生成给用户自己粘贴的配置，不写 ~/.claude（WS2HookConfigPreview.writesUserHome 永远是 false）。
+    /// 只生成给用户自己粘贴的配置，不写 ~/.claude。
     static func hookConfiguration(helper: String = hookHelperPath) -> String? {
-        guard WS2HookConfigPreview.writesUserHome == false,
-              let preview = try? WS2HookConfiguration.preview(original: Data("{}".utf8), executable: helper, connected: true)
+        guard let preview = try? WS2HookConfiguration.preview(original: Data("{}".utf8), executable: helper, connected: true)
         else { return nil }
         return String(data: preview.replacement, encoding: .utf8)
     }

@@ -149,19 +149,6 @@ enum CalendarActivity {
         }
         return best
     }
-
-    /// 下一个“该出现”的时刻：某个日程进入提前量的那一刻（严格晚于 now）。
-    static func nextAppearance(from events: [CalendarEventInput], now: Date,
-                               lead: LeadTime = .default) -> Date? {
-        var best: Date?
-        for e in events where isCountable(e) {
-            let t = e.start.addingTimeInterval(-lead.seconds)
-            guard t > now else { continue }
-            if let b = best, b <= t { continue }
-            best = t
-        }
-        return best
-    }
 }
 
 // MARK: 会议链接识别
@@ -237,16 +224,6 @@ enum CalendarAccess: Equatable, Sendable {
         case 0: self = .notAsked
         case 3: self = .granted
         default: self = .denied
-        }
-    }
-
-    /// 欢迎窗口第三步那一行：没问过才有“允许”；给了写“已允许”；不给就整行不出，不追问。
-    enum WelcomeRow: Equatable, Sendable { case allowButton, allowed, hidden }
-    var welcomeRow: WelcomeRow {
-        switch self {
-        case .notAsked: return .allowButton
-        case .granted: return .allowed
-        case .denied: return .hidden
         }
     }
 

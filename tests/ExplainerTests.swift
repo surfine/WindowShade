@@ -105,8 +105,8 @@ struct ExplainerTests {
         // 动法只管这一帧：叠完之后不留到下一帧。
         expect(ExplainerScenes.swipeUpRoll.keyState.values.allSatisfy { $0.easing == nil }, "per-element easing does not stick to state")
         // 通用带参数的场景。
-        let cell = ExplainerScenes.windowToCell(id: "leftHalf", keys: (ExplainerKeyCap(symbol: "⌃⌘", caption: "control command"), ExplainerKeyCap(symbol: "←", caption: "")),
-                                                target: ExplainerScenes.leftHalf, description: ExplainerScenes.swipeSideHalf.description)
+        let cell = ExplainerScenes.keyPress(id: "leftHalf", keys: (ExplainerKeyCap(symbol: "⌃⌘", caption: "control command"), ExplainerKeyCap(symbol: "←", caption: "")),
+                                             result: [.windowA: ExplainerScenes.rect(ExplainerScenes.leftHalf)], description: ExplainerScenes.swipeSideHalf.description)
         expect(cell.keyState[.windowA]?.w == 153 && cell.keyState[.key1]?.keyCap?.symbol == "⌃⌘", "window-to-cell ends on the target frame")
         // 0.14 + 0.4 + 0.2 + 0.08 + (0.495 + 1.1) + 0.32 = 2.735
         expect(near(cell.timeline.loopDuration, 2.735), "key press loop is 2.735 s (got \(cell.timeline.loopDuration))")

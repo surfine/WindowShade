@@ -1,7 +1,7 @@
 // 从 Rectangle 搬过来：一下把对应的动作设成 Rectangle 的快捷键，手上的习惯不用改。
 // 装过 Rectangle 的，照它现在的设置（偏好设置里改过的、清掉的都算）；只有它导出的 RectangleConfig.json 的，照那份；
 // 都没有的，用它首次打开时推荐的那一套（⌃⌥ 加方向键和字母）。算法见 Core/RectangleKeymap.swift。
-// Raycast 的窗口命令没有默认快捷键、设置也读不到：名字一一对应（RectangleCommand.raycastName），照着录就行。
+// Raycast 的窗口命令没有默认快捷键、设置也读不到，只能照着命令名手动录。
 
 import Cocoa
 

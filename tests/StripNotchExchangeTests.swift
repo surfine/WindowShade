@@ -24,9 +24,6 @@ struct StripNotchExchangeTests {
 
         expect(X.reachBelow == 84 && X.reachSide == 170, "范围：刘海下方 84 点、左右 170 点")
         expect(X.landingSize == CGSize(width: 340, height: 84) && X.landingRadius == 22, "落点小岛 340 × 84、圆角 22")
-        expect(X.expandedRadius == CGFloat(NotchRow.outerRadius) && X.rowCellWidth == CGFloat(NotchRow.cellWidth)
-               && X.rowCellRadius == CGFloat(NotchRow.cellRadius),
-               "展开那一排的圆角 28、格子 124 宽圆角 14，和刘海那一排的尺寸一致")
         expect(X.landingLine == "松手收进刘海", "落点上写“松手收进刘海”")
         let below = notch.minY - 84
         expect(X.isInReach(pointer: CGPoint(x: notch.midX, y: notch.minY - 10), notch: notch), "刘海正下方 10 点：在范围里")
@@ -56,18 +53,15 @@ struct StripNotchExchangeTests {
         // MARK: 一次拖动的状态
 
         var drag = X.Drag()
-        expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .none && !drag.claimsNotchAsGesture, "没开始拖：什么也不变")
+        expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .none, "没开始拖：什么也不变")
         drag.begin(7)
         expect(drag.update(pointer: faraway, notch: notch, approvalHolding: false) == .none, "远处拖着：没有变化")
         expect(drag.update(pointer: under, notch: notch, approvalHolding: false) == .showLanding && drag.landing, "进了范围：落点出现")
-        expect(drag.claimsNotchAsGesture, "靠近刘海算“正在做的手势”")
         expect(drag.update(pointer: CGPoint(x: under.x + 5, y: under.y), notch: notch, approvalHolding: false) == .none, "范围里继续移动：只出现一次")
         expect(drag.update(pointer: faraway, notch: notch, approvalHolding: false) == .hideLanding && !drag.landing,
                "离开范围：落点收回（calm）")
-        expect(!drag.claimsNotchAsGesture, "收回后不再算手势")
         _ = drag.update(pointer: under, notch: notch, approvalHolding: false)
         expect(drag.update(pointer: under, notch: notch, approvalHolding: true) == .hideLanding, "落点出现后放行来了：落点收回")
-        expect(!drag.claimsNotchAsGesture, "放行占着时不算手势（放行排在手势之上）")
         _ = drag.update(pointer: under, notch: notch, approvalHolding: false)
         let tuck = drag.release(pointer: under, notch: notch, approvalHolding: false)
         expect(tuck.release == .tuck(7) && tuck.change == .hideLanding, "落点上松手：收进刘海，落点收起")
@@ -210,7 +204,6 @@ struct StripNotchExchangeTests {
         expect(NotchRow.leftSegment(tucked: 7, parked: 5, expanded: true) == (7, 1), "总数不超过左段上限 8：卷轴列让位给收着的窗口")
         expect(NotchRow.leftSegment(tucked: 12, parked: 5, expanded: true) == (8, 0), "收着的窗口多到占满：卷轴列放不下")
         expect(NotchRow.leftSegment(tucked: 0, parked: 3, expanded: true) == (0, 3), "没有收着的窗口：只有卷轴列")
-        expect(NotchRow.leftSegment(tucked: -1, parked: -2, expanded: true) == (0, 0), "负数当 0")
         expect(NotchRow.canDragOut(cellID: 40, parkedCellIDs: [41, 42]), "收着的窗口能拖出来")
         expect(!NotchRow.canDragOut(cellID: 41, parkedCellIDs: [41, 42]), "卷轴列的格子点一下是滑进来，不能拖")
         expect(!NotchRow.canDragOut(cellID: NotchRow.ongoingIDBase + 1, parkedCellIDs: []), "右段正在进行的事不能拖进卷轴")

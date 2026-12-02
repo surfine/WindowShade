@@ -64,7 +64,6 @@ struct RulesMissing: Error {}
             clock.set(300); c.release(press, at: clock.now())
             t.check(granted().count == 1 && granted().first?.ownerID == "authorization", "authorization appears on release")
             let auth = try unwrap(granted().first)
-            t.check(c.presentation(of: auth)?.shownAt == .init(nanoseconds: 300), "shown at the moment it appeared")
             t.check(c.snapshots(at: clock.now()).first?.layer == .authorization, "authorization is on screen")
             t.check(c.snapshots(at: clock.now()).first?.hasSecondaryDot == true, "dot still covered by authorization")
             c.release(auth, at: clock.now())
@@ -135,29 +134,10 @@ struct RulesMissing: Error {}
                 t.check(granted().count == step, "next one appears after a result (\(step))")
                 current = try unwrap(granted().last)
                 order.append(current.ownerID)
-                t.check(c.presentation(of: current)?.shownAt == clock.now(), "shownAt re-recorded (\(step))")
             }
             t.check(order == ["authorization", "agentReview", "authorization", "agentReview", "authorization", "agentReview", "authorization"], "FIFO order")
             c.release(current, at: clock.now())
             t.check(c.snapshots(at: clock.now()).first?.lease == nil, "queue drained")
-        }
-        t.run("R3b freshness is judged against each item's own appearance") {
-            let clock = RulesClock(), box = Box(); box.env.displays = [a]
-            let (c, granted) = make(clock, box)
-            c.noteInput(sequence: 5)
-            let first = try lease(c.acquire(request("authorization", .authorization)))
-            _ = c.acquire(request("authorization", .authorization))
-            clock.set(200); c.noteInput(sequence: 9)
-            t.check(c.confirmationIsFresh(lease: first, beganAt: .init(nanoseconds: 150), sequence: 6), "first fresh")
-            // 键在第一件期间按下（150 ns，序号 9），第二件在 300 ns 出现。
-            clock.set(300); c.release(first, at: clock.now())
-            let second = try unwrap(granted().first)
-            t.check(c.presentation(of: second)?.shownAfterSequence == 9, "sequence watermark at appearance")
-            clock.set(400)
-            t.check(!c.confirmationIsFresh(lease: second, beganAt: .init(nanoseconds: 150), sequence: 10), "earlier press rejected")
-            t.check(!c.confirmationIsFresh(lease: second, beganAt: .init(nanoseconds: 350), sequence: 9), "same sequence rejected")
-            t.check(c.confirmationIsFresh(lease: second, beganAt: .init(nanoseconds: 350), sequence: 10), "new press fresh")
-            t.check(!c.confirmationIsFresh(lease: first, beganAt: .init(nanoseconds: 350), sequence: 10), "old lease stale")
         }
         t.run("R3c expiry, waiting expiry, display removal and lock") {
             let clock = RulesClock(), box = Box(); box.env.displays = [a, b]

@@ -39,7 +39,6 @@ import Foundation
         expect(B.searchBundleIDs(for: I(program: "tmux")) == B.defaultTerminalBundleIDs, "tmux 里外面是谁不知道：找默认四个")
         expect(B.searchBundleIDs(for: I(program: "SomethingNew")) == B.defaultTerminalBundleIDs, "不认识：默认四个")
         expect(B.searchBundleIDs(for: nil) == B.defaultTerminalBundleIDs && B.searchBundleIDs(for: I(tmuxPane: "%1")) == B.defaultTerminalBundleIDs, "没有 program：默认四个")
-        expect(B.defaultTerminalBundleIDs == M.terminalBundleIDs, "默认四个和原来的一致")
 
         // 匹配强度：tty 名整段出现算完整匹配，比目录更精确。
         let home = "/Users/a"

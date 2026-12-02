@@ -12,33 +12,6 @@ enum RectangleCommand: String, CaseIterable {
     case firstThird, centerThird, lastThird, firstTwoThirds, lastTwoThirds
     case maximize, maximizeHeight, larger, smaller, center, restore
     case nextDisplay, previousDisplay
-
-    /// Raycast 里同一件事的命令名（English, used as search aliases).
-    var raycastName: String {
-        switch self {
-        case .leftHalf: return "Left Half"
-        case .rightHalf: return "Right Half"
-        case .topHalf: return "Top Half"
-        case .bottomHalf: return "Bottom Half"
-        case .topLeft: return "Top Left Quarter"
-        case .topRight: return "Top Right Quarter"
-        case .bottomLeft: return "Bottom Left Quarter"
-        case .bottomRight: return "Bottom Right Quarter"
-        case .firstThird: return "First Third"
-        case .centerThird: return "Center Third"
-        case .lastThird: return "Last Third"
-        case .firstTwoThirds: return "First Two Thirds"
-        case .lastTwoThirds: return "Last Two Thirds"
-        case .maximize: return "Maximize"
-        case .maximizeHeight: return "Maximize Height"
-        case .larger: return "Make Larger"
-        case .smaller: return "Make Smaller"
-        case .center: return "Center"
-        case .restore: return "Restore"
-        case .nextDisplay: return "Next Display"
-        case .previousDisplay: return "Previous Display"
-        }
-    }
 }
 
 struct KeyCombo: Equatable, Hashable {

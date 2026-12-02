@@ -47,7 +47,6 @@ final class FoldImageCache<Value>: @unchecked Sendable {
     private var totalBytes = 0
     private var hitCount = 0
     private var storeCount = 0
-    private var evictionCount = 0
 
     init(capacity: Int = 4, budgetBytes: Int = 0, sizeOf: @escaping (Value) -> Int = { _ in 0 }) {
         self.capacity = max(1, capacity)
@@ -82,7 +81,6 @@ final class FoldImageCache<Value>: @unchecked Sendable {
     private func drop(_ key: Key) {
         order.removeFirst()
         if let removed = entries.removeValue(forKey: key) { totalBytes -= sizeOf(removed) }
-        evictionCount &+= 1
     }
 
     private func touch(_ key: Key) {
@@ -114,11 +112,5 @@ final class FoldImageCache<Value>: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return storeCount
-    }
-
-    var evictions: Int {
-        lock.lock()
-        defer { lock.unlock() }
-        return evictionCount
     }
 }

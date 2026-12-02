@@ -80,8 +80,6 @@ struct NotchLevelSuppression: Equatable, Sendable {
         var visible: Visible
         var reason: Reason
 
-        /// 刘海要不要画两耳。
-        var notchDraws: Bool { visible == .notchOnly || visible == .both }
         var intercepts: Bool { action == .intercept }
     }
 

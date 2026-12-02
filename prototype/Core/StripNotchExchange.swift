@@ -19,10 +19,6 @@ enum StripNotchExchange {
     /// 落点小岛：宽 340、高 84，圆角 22（稿里的数字）。
     static let landingSize = CGSize(width: 340, height: 84)
     static let landingRadius: CGFloat = 22
-    /// 刘海那一排展开时的外框圆角和左段格子的宽与圆角（同 NotchRow，稿里 28 / 124 / 14）。
-    static let expandedRadius: CGFloat = 28
-    static let rowCellWidth: CGFloat = 124
-    static let rowCellRadius: CGFloat = 14
     /// 落点上写的字。
     static let landingLine = "松手收进刘海"
 
@@ -57,9 +53,6 @@ enum StripNotchExchange {
 
         private(set) var dragging: CGWindowID?
         private(set) var landing = false
-        /// 概览里拖着一扇靠近刘海，算“正在做的手势”：排在放行之下、提醒之上。
-        /// 这时来的短暂提醒变成一个点、不回来补说。放行占着刘海时落点不出，所以也不算。
-        var claimsNotchAsGesture: Bool { landing }
 
         mutating func begin(_ id: CGWindowID) {
             dragging = id

@@ -221,9 +221,6 @@ enum WelcomeFlow {
         }
     }
 
-    /// A1 和 T 顶上有两块演示；A2、U1 没有。
-    static func hasHero(step: Int) -> Bool { clamped(step) != permissionStep }
-
     // MARK: 窗口高度的弹簧
 
     /// 窗口高度逐帧由 FlickSpring.calm 驱动：不用贝塞尔。中途换目标（连点“继续”）时，

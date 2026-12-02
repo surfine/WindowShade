@@ -467,11 +467,6 @@ enum AudioOutputList {
     /// 当前设备是哪一类；列表里没有打勾的就是 nil。
     static func currentKind(in routes: [AudioOutputRoute]) -> AudioOutputKind? { routes.first(where: \.isCurrent)?.kind }
 
-    /// 控制行右端的图标跟着当前设备；读不到当前设备时用扬声器。
-    static func currentSymbol(in routes: [AudioOutputRoute]) -> String {
-        (currentKind(in: routes) ?? .speaker).symbol
-    }
-
     /// 读屏念的话：“播放到 AirPods Pro”。
     static func spokenSelection(_ route: AudioOutputRoute) -> String { WSL10n.text("nowPlaying.playToName", zh: "播放到 \(route.name)") }
 }

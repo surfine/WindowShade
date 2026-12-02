@@ -238,8 +238,8 @@ struct WindowBrowserContentPlan {
                           y: CGFloat(index) * (cellSize.height + spacing),
                           width: bounds.width, height: cellSize.height)
         }
-        let column = index % max(1, columns)
-        let row = index / max(1, columns)
+        let column = index % columns
+        let row = index / columns
         return NSRect(x: CGFloat(column) * (cellSize.width + spacing),
                       y: CGFloat(row) * (cellSize.height + spacing),
                       width: cellSize.width,
@@ -267,17 +267,17 @@ struct WindowBrowserContentPlan {
         switch direction {
         case .left:
             guard style == .grid else { return nil }
-            return clamped % max(1, columns) == 0 ? nil : clamped - 1
+            return clamped % columns == 0 ? nil : clamped - 1
         case .right:
             guard style == .grid else { return nil }
             let candidate = clamped + 1
             if candidate >= itemCount { return nil }
-            return candidate % max(1, columns) == 0 ? nil : candidate
+            return candidate % columns == 0 ? nil : candidate
         case .up:
-            let candidate = style == .grid ? clamped - max(1, columns) : clamped - 1
+            let candidate = style == .grid ? clamped - columns : clamped - 1
             return candidate >= 0 ? candidate : nil
         case .down:
-            let candidate = style == .grid ? clamped + max(1, columns) : clamped + 1
+            let candidate = style == .grid ? clamped + columns : clamped + 1
             return candidate < itemCount ? candidate : nil
         case .home:
             return 0
@@ -397,7 +397,7 @@ enum WindowBrowserGeometry {
         let naturalContentWidth: CGFloat
         if resolvedStyle == .grid {
             naturalContentWidth = CGFloat(columns) * params.cardWidth
-                + CGFloat(max(0, columns - 1)) * params.cardSpacing
+                + CGFloat(columns - 1) * params.cardSpacing
         } else {
             naturalContentWidth = min(params.listNaturalWidth,
                                       max(220, available.width - params.panelPadding * 2))
@@ -615,14 +615,14 @@ enum WindowBrowserGeometry {
 
     static func columnCellWidth(contentWidth: CGFloat, columns: Int,
                                 params: WindowBrowserLayoutParams) -> CGFloat {
-        let usable = max(80, contentWidth - CGFloat(max(0, columns - 1)) * params.cardSpacing)
-        return floor(usable / CGFloat(max(1, columns)))
+        let usable = max(80, contentWidth - CGFloat(columns - 1) * params.cardSpacing)
+        return floor(usable / CGFloat(columns))
     }
 
     static func gridDocumentHeight(columns: Int, count: Int,
                                    params: WindowBrowserLayoutParams) -> CGFloat {
         guard count > 0 else { return params.cardHeight }
-        let rows = Int(ceil(Double(count) / Double(max(1, columns))))
+        let rows = Int(ceil(Double(count) / Double(columns)))
         return CGFloat(rows) * params.cardHeight
             + CGFloat(max(0, rows - 1)) * params.cardSpacing
     }

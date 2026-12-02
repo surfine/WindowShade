@@ -173,8 +173,6 @@ struct AwaySummaryTests {
         var opened = AwayList(mixed)!
         opened.rowOpened()
         expect(!opened.alertEnded() && !opened.isEmpty, "opening the row stops the timer")
-        opened.rowClosed()
-        expect(opened.isEmpty, "closing the row clears the list")
         let backID = list.cells[2].id
         expect(list.tap(backID, probe: probe()) == .perform(.backToPlace(7)) && list.cells.count == 3 && list.windowIDs.isEmpty,
                "back to place removes only that cell")

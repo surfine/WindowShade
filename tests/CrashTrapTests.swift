@@ -20,18 +20,6 @@ struct CrashTrapTests {
         expect(CrashTrap.hotKeyCode(70000, fallback: fallback) == fallback, "hotKeyCode falls back on 70000")
         expect(CrashTrap.hotKeyCode(0, fallback: fallback) == 0, "hotKeyCode keeps 0")
 
-        // AX 类型守卫：类型不符返回 nil，类型相符原样返回。
-        let string = "not an AX value" as CFString
-        expect(CrashTrap.axRef(string, typeID: AXValueGetTypeID()) == nil, "axRef rejects CFString for AXValue")
-        expect(CrashTrap.axRef(kCFNull, typeID: AXUIElementGetTypeID()) == nil, "axRef rejects CFNull for AXUIElement")
-        expect(CrashTrap.axRef(nil, typeID: AXValueGetTypeID()) == nil, "axRef rejects nil")
-        var point = CGPoint(x: 1, y: 2)
-        if let value = AXValueCreate(.cgPoint, &point) {
-            expect(CrashTrap.axRef(value, typeID: AXValueGetTypeID()) != nil, "axRef accepts a real AXValue")
-        } else {
-            failures += 1; print("FAIL: AXValueCreate returned nil")
-        }
-
         // 选屏：没有任何屏幕时返回 nil，而不是取 [0] 崩溃。
         let none = CrashTrap.pickScreen(preferred: nil, screens: [Int](), intersects: { _ in false }, main: nil)
         expect(none == nil, "pickScreen returns nil for empty screens")

@@ -1843,9 +1843,6 @@ final class TrackpadGestureController {
         return decideFlick(drag, source: source, signal: time, release: release, lifted: lifted)
     }
 
-    /// 窗口正在滑，或者正要滑（探针等它落定）。
-    func isGliding(_ id: CGWindowID) -> Bool { glides[id] != nil || proxies[id] != nil }
-
     private func flickAnchor(_ frameAX: CGRect) -> CGPoint {
         let barBottom = cocoaMousePoint(fromAXPoint: CGPoint(x: frameAX.midX, y: frameAX.minY + 28))
         return CGPoint(x: barBottom.x, y: barBottom.y - 10)

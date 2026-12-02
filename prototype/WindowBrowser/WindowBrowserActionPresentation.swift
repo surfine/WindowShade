@@ -263,9 +263,6 @@ enum WindowBrowserStatusPresentationFactory {
             return WindowBrowserStatusPresentation(
                 text: WSL10n.text("browser.status.offScreen", zh: "屏幕外"), symbolName: "rectangle.dashed",
                 isWarning: false, isSnapshot: false)
-        case (_, _, .unknown):
-            return WindowBrowserStatusPresentation(
-                text: "", symbolName: nil, isWarning: false, isSnapshot: false)
         default:
             // 普通窗口只展示标题，不重复写“打开”。
             return WindowBrowserStatusPresentation(
