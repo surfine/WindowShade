@@ -37,8 +37,6 @@ enum NotchRow {
     static let dividerWhite = 0.2
     /// 竖线两边各一个间隙：它让右段比平常的间隙多占 1 + 8（竖线本身加一侧间隙，另一侧原有的间隙不变）。
     static let dividerExtra = dividerWidth + cellGap
-    /// 缩略图的宽高比。
-    static let thumbnailAspect = 16.0 / 10.0
     /// 左段最多几格、右段最多几格（实时活动可见上限是 3）。
     static let windowLimit = 8
     static let ongoingLimit = 3

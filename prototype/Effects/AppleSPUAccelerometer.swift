@@ -78,10 +78,6 @@ final class AppleSPUAccelerometer: @unchecked Sendable {
   /// 当前倾斜偏移（已低通、已减去基线、已限幅）。任意线程可读，不跨线程排队。
   var tilt: SIMD2<Double> { lock.withLock { published } }
 
-  func setStatusTicks(_ enabled: Bool) {
-    lock.withLock { statusTicks = enabled }
-  }
-
   init(
     openManager: @escaping (IOHIDManager) -> IOReturn = { IOHIDManagerOpen($0, IOOptionBits(0)) },
     wakeDriver: (() -> Bool)? = nil

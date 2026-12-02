@@ -156,7 +156,7 @@ enum UpdateLaunch {
 
     /// 交给旧版的看护换回：发起回退的代码来自已知能跑的那一版。那份不在时才用这一版自带的 UpdateRestorer。
     /// 交出去了就直接退出。进程内换回（ditto 最长 120 秒、再 open 10 秒）放到后台串行队列，主线程不等：
-    /// 换回期间 launchSuspendedForRestore 为真，applicationDidFinishLaunching 先不接管（见 deferLaunchIfRestoring）；
+    /// 换回期间 InProcessRestore.shared.isSuspended 为真，applicationDidFinishLaunching 先不接管（见 deferLaunchIfRestoring）；
     /// 换回并重新打开成功就退出，没成就 giveUpRestore、清掉标志、照常启动。换回的顺序和以前一样。
     @discardableResult
     static func handToGuard(store: UpdateStore, reason: UpdateRestoreReason, journal: UpdateJournal) -> HandToGuardOutcome {
@@ -186,9 +186,6 @@ enum UpdateLaunch {
             })
         return started ? .restoringInBackground : .unavailable
     }
-
-    /// 进程内换回进行中（只在主线程上读写）。为真时启动流程先不接管事件、不收起窗口。
-    static var launchSuspendedForRestore: Bool { InProcessRestore.shared.isSuspended }
 
     /// applicationDidFinishLaunching 开头调用：换回进行中就把余下的启动步骤存起来，返回 true，调用方立刻返回；
     /// 换回没成时在主线程上补跑。没有换回在跑时返回 false，照常启动。

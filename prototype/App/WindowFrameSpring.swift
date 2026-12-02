@@ -32,11 +32,6 @@ final class WindowFrameSpring: NSObject {
         driver.run(moves, spring: spring, completion: completion)
     }
 
-    static func cancelActive() {
-        active?.cancel()
-        active = nil
-    }
-
     private func run(_ moves: [(window: NSWindow, to: NSRect)], spring: FlickSpring,
                      completion: @escaping () -> Void) {
         self.moves = moves.compactMap { pair in

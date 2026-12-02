@@ -289,24 +289,6 @@ enum ExplainerScenes {
             description: WSL10n.setting("explainer.dockHover.ax", zh: "演示：指针停在 Dock 图标上，这个 App 的窗口排出来。"))
     }
 
-    /// 点 Dock 图标（参数：点完之后结果块怎么变）。默认是“再点一下 Dock 图标，让开这个 App”。
-    static func dockIconClick(id: String, description: SettingsText,
-                              result: ExplainerState = [.windowA: P(opacity: 0, scale: 0.96)],
-                              arrows: ExplainerArrows = ExplainerArrows(result: "M158 176 L158 150 M152 158 l6 -8 l6 8")) -> ExplainerSpec {
-        ExplainerSpec(
-            id: id, device: .click,
-            initial: [.windowA: dockWindow, .dock: P(opacity: 1), .pointer: P(x: 236, y: 120, opacity: 1),
-                      .finger1: P(x: 156, y: 96, opacity: 0, pressed: false)],
-            frames: [
-                F("pointer to the Dock icon", .calm, [.pointer: P(x: 158, y: 188)], story: true),
-                F("click", .tap, [.finger1: P(opacity: 1, pressed: true)], hold: 0.06),
-                F("", .tap, [.finger1: P(opacity: 0, pressed: false)]),
-                F("result", .calm, result, hold: 1.2, key: true),
-                .reset,
-            ],
-            arrows: arrows, description: description)
-    }
-
     // MARK: 键盘与菜单栏
 
     /// 刘海教你（T 刘海一段）：按 ⌃C 没反应，刘海说 Mac 上按 ⌘C。
@@ -398,23 +380,6 @@ enum ExplainerScenes {
         return ExplainerSpec(id: id, device: .text, initial: initial, frames: frames,
                              arrows: ExplainerArrows(result: "M156 54 L156 40"), description: description,
                              deviceText: when, notchLine: (line, detail))
-    }
-
-    /// 面板升起（窗口浏览、刘海合成一排等）：指针停到某处，面板从下面升起，移开收回。
-    static func panelRises(id: String, description: SettingsText, pointerFrom: CGPoint = CGPoint(x: 236, y: 120),
-                           pointerTo: CGPoint = CGPoint(x: 158, y: 188), look: ExplainerLook = .plain, dock: Bool = true) -> ExplainerSpec {
-        var initial: ExplainerState = [.windowA: dockWindow, .panel: P(y: 150, opacity: 0, look: look),
-                                       .pointer: P(x: pointerFrom.x, y: pointerFrom.y, opacity: 1)]
-        if dock { initial[.dock] = P(opacity: 1) }
-        return ExplainerSpec(
-            id: id, device: .point, initial: initial,
-            frames: [
-                F("pointer moves there", .calm, [.pointer: P(x: pointerTo.x, y: pointerTo.y)], hold: 0.3, story: true),
-                F("the panel rises", .calm, [.panel: P(y: 112, opacity: 1)], hold: 1.6, key: true),
-                F("move away: it goes back", .calm, [.pointer: P(x: pointerFrom.x, y: pointerFrom.y), .panel: P(y: 150, opacity: 0)],
-                  hold: 0.8, story: true),
-            ],
-            arrows: ExplainerArrows(result: "M158 176 L158 150 M152 158 l6 -8 l6 8"), description: description)
     }
 
     /// 静图（稿里的 still）：左块一句话、右块摆一帧不动。

@@ -101,12 +101,11 @@ enum CountdownTimerPicker {
 /// 计时器自己的两项设置：到时间响一声（默认开，稿里唯一默认会响的声音）、上次选的分钟数。
 /// 读写点集中在这里，隐私登记（tools/privacy/registry.json）只登记这几行。
 enum CountdownTimerSettings {
-    static let chimeKey = "Timer.chimeEnabled"
     static let lastMinutesKey = "Timer.lastMinutes"
     /// 只有单线程的测试会在使用前换掉它再换回；App 里从不赋值。
     nonisolated(unsafe) static var store: UserDefaults = .standard
 
-    /// 到时间响一声听「提示音」（拍板 2026-10-29 第 1 条）；chimeKey 只剩迁移时当旧键读。
+    /// 到时间响一声听「提示音」（拍板 2026-10-29 第 1 条）。
     static var chimeEnabled: Bool {
         get { AlertSoundPreference.isEnabled(in: store) }
         set { AlertSoundPreference.set(newValue, in: store) }
