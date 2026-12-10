@@ -34,19 +34,13 @@ Load the named skill before starting the task, not after.
 | Apple-style web motion | `apple-design`; implementation `animate` |
 | Phone and touch behaviour | `mobile-native` |
 | Worst-case data on a component | `break-ui` |
-| Hard bug or a slowdown | `diagnosing-bugs` |
 | Promo film | `windowshade-promo`, then `remotion-best-practices` and its `remotion-*` sub-skills |
 | Video direction not decided yet | `motion-doctrine` |
 | Stylised code film | `opuscar-plus`; style library `lemo-opuscar` |
 | FFmpeg commands | `ffmpeg-apple-silicon` |
 | Traditional Chinese (Taiwan) README | `zh-hant-localization` |
-| Test strategy or plan | `testing-strategy` |
-| Feature spec or PRD | `write-spec` |
-| Reviewing a UI or a design | `design-critique` |
-| UI microcopy, error text, empty states | `ux-copy` |
-| Accessibility audit (WCAG) | `accessibility-review` |
 | Release notes, CHANGELOG, README, public docs | `no-slop` (and `docs/copy-guide.md`) |
-| GitHub PR review comments | `gh-address-comments`; failing CI `gh-fix-ci` |
+| GitHub PR review comments (Codex) | `gh-address-comments`; failing CI `gh-fix-ci` |
 
 ### Explicit request only
 
