@@ -1,64 +1,42 @@
 # WindowShade — agent instructions
 
-macOS window utility (Swift/AppKit, macOS 15+), a web site under `site/`, and
-promo/film work under `promo/`, `film/`, `video/`.
+## Build and repo layout
 
-## Motion and performance red lines
+The app lives in `prototype/` and is built by `prototype/build.sh`; there is no
+Xcode project. Build verification is `scripts/local-gate.sh check` (it runs
+`./build.sh --check`), and `docs/testing.md` says which test layer a change
+needs.
 
-Animate `transform` and `opacity` only; never animate layout properties
-(width, height, top, left, margin). Do not read layout
-(`getBoundingClientRect`, `offsetHeight`) inside a per-frame loop; batch reads
-before writes. Motion never blocks input, and work longer than one frame
-leaves the main thread. `will-change` is temporary and removed once the
-animation ends. Honour `prefers-reduced-motion`.
+`site/` is plain HTML/CSS/JS with no framework or bundler; keep it that way
+unless asked, because the site is deployed as-is.
 
-Budget at p75 mobile: LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms. Report a
-performance result only from a measured Lighthouse or Performance-panel run.
+`Topit/` is a git-ignored reference clone of another app, not this project.
+`promo/`, `film/` and `video/` are git-ignored; rendered media from them stays
+out of commits because of its size.
 
-Before adding motion, answer three questions: should this move at all, is the
-animated property composite-only, and does it stay smooth when interrupted.
+## Public copy
 
-## Skill routing
+`docs/releases/` and `CHANGELOG.md` are read by Mac users through GitHub
+Releases and the Sparkle appcast. Write them with `no-slop` and
+`docs/copy-guide.md`, and leave out internal performance numbers, symbol and
+test names, commit hashes and build UUIDs, because users can't act on them.
 
-Load the named skill before starting the task, not after.
+## Web motion (site/)
 
-| Task | Skill |
-| --- | --- |
-| AppKit/Swift window behaviour, menus, drag, clipboard | `mac-arsed-mac-app` |
-| Writing or reviewing Swift | `write-swift` |
-| Apple platform UI review | `hig-ui-review` |
-| Choosing a platform pattern | `hig-platforms`; colour/type/dark mode `hig-foundations`; onboarding/loading `hig-patterns` |
-| Controls, toggles, sliders, text fields | `hig-components-controls` |
-| Widgets, notifications, Live Activities | `hig-components-system` |
-| Web site visual style | `design-taste-frontend`; polish `emil-design-eng` |
-| Apple-style web motion | `apple-design`; implementation `animate` |
-| Phone and touch behaviour | `mobile-native` |
-| Worst-case data on a component | `break-ui` |
-| Promo film | `windowshade-promo`, then `remotion-best-practices` and its `remotion-*` sub-skills |
-| Video direction not decided yet | `motion-doctrine` |
-| Stylised code film | `opuscar-plus`; style library `lemo-opuscar` |
-| FFmpeg commands | `ffmpeg-apple-silicon` |
-| Traditional Chinese (Taiwan) README | `zh-hant-localization` |
-| Release notes, CHANGELOG, README, public docs | `no-slop` (and `docs/copy-guide.md`) |
-| GitHub PR review comments (Codex) | `gh-address-comments`; failing CI `gh-fix-ci` |
+Animate only `transform` and `opacity`, and keep layout reads
+(`getBoundingClientRect`, `offsetHeight`) out of per-frame loops, because
+anything else forces layout every frame and stutters on phones. Honour
+`prefers-reduced-motion`. The budget is LCP ≤ 2.5 s, CLS ≤ 0.1 and
+INP ≤ 200 ms at p75 mobile; report a performance number only from a measured
+Lighthouse or Performance-panel run, since reading the code cannot produce one.
 
-### Explicit request only
+## Skills
 
-| Task (only when asked) | Skill |
-| --- | --- |
-| Turning existing photos or clips into a story film | `album-to-story` |
-| A stylised art-animation segment | `huashu-art-motion` |
-| A Hairline isometric line figure | `hairline-create` |
+Skill descriptions already say when each applies; these are the choices they
+leave open.
 
-## Repo rules
-
-`site/` is plain HTML/CSS/JS — no framework, no bundler. The app lives in
-`prototype/` and is built by `prototype/build.sh`, not an Xcode project; build
-verification is `scripts/local-gate.sh check` (it runs `./build.sh --check`),
-and `docs/testing.md` says which test layer a change needs. `Topit/` is a
-git-ignored local reference clone of another app, not this project. `promo/`,
-`film/` and `video/` are git-ignored; do not commit rendered media from them.
-`docs/releases/` and `CHANGELOG.md` are written for Mac end users (GitHub
-Releases and Sparkle appcast), not internal QA or benchmark logs — follow
-`no-slop` and `docs/copy-guide.md`, and keep internal perf numbers, symbol/test
-names, commit hashes, and build UUIDs out of them.
+- Promo film: `windowshade-promo` first, then the `remotion-*` skills it points
+  to.
+- `album-to-story`, `huashu-art-motion` and `hairline-create` only when the
+  request names them, because their descriptions also match ordinary video and
+  drawing work.
